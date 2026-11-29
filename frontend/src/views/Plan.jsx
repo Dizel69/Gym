@@ -7,6 +7,7 @@ import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.js'
+import MiniBodyMap from '../components/MiniBodyMap.jsx'
 import { DEMO } from '../lib/demo.js'
 import { MOBILE } from '../lib/mobile.js'
 import { coachAvailable } from '../lib/coach.js'
@@ -53,6 +54,7 @@ export default function Plan() {
     {S.routines.length ? <div className="list">{S.routines.map((r, i) => <div key={r.id} className="item" {...tappable(() => nav('/plan/r/' + r.id))}>
       <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
       <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
+      <MiniBodyMap routines={[r]} body={S.body} />
       {S.routines.length > 1 && <div style={{ display: 'flex', gap: 2, flex: 'none' }}>
         <button className="iconbtn" aria-label={t('Move up')} title={t('Move up')} disabled={i === 0}
           style={{ width: 28, height: 24, borderRadius: 7, fontSize: 12 }}

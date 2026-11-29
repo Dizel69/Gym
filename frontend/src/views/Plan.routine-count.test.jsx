@@ -59,4 +59,12 @@ describe('Plan — saved complexes', () => {
     expect(text).not.toContain('Monday')
     expect(text).not.toContain('1 routine')
   })
+
+  it('shows a muscle map on a complex that has exercises, and none on an empty one', () => {
+    mocks.S.routines[0].ex = [{ id: '0025', sets: 3, reps: 5 }]
+    mount()
+    const maps = host.querySelectorAll('.bm-mini-wrap')
+    expect(maps).toHaveLength(1)
+    expect(maps[0].getAttribute('aria-hidden')).toBe('true')
+  })
 })
