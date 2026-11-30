@@ -25,6 +25,8 @@ import { muscleTargetsSheet } from '../components/WeeklySets.jsx'
 import { readForgotten, writeForgotten } from '../lib/forgotten-workout.js'
 import { starterBands, newBandId, BAND_COLORS, bandsOf } from '../lib/bands.js'
 import { EVERY_CHOICES, deloadCycleOf, setDeloadEvery, setDeloadAuto } from '../lib/deload-cycle.js'
+import StreakIconPicker from '../components/StreakIconPicker.jsx'
+import StreakFlame from '../components/StreakFlame.jsx'
 
 function YearArchive({ S }) {
   const years = reviewYears(S)
@@ -446,6 +448,11 @@ export default function Settings() {
         />
         <span className="small dim">{t('By the calendar, the nearest one, or none. A workout is unchanged.')}</span>
       </div>
+      <Row icon="flame" iconTint="var(--orange)" title={t('Streak flame')}
+        subtitle={t('The picture on the streak, and the color around it.')}
+        accessory="chevron" onClick={() => useUI.getState().openSheet(() => <StreakIconPicker />)}>
+        <StreakFlame />
+      </Row>
       <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12, paddingTop: 13, paddingBottom: 14 }}>
         <span className="lrow-t">{t('Accent color')}</span>
         <div className="swatches">

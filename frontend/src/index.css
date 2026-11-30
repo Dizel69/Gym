@@ -1788,6 +1788,19 @@ html[data-holiday-preview] .hspider{top:var(--holiday-switch,0px)}
 
 /* Hats on the streak flame. */
 .streak-flame{position:relative;display:inline-flex}
+.flame-own{display:inline-grid;place-items:center;width:1em;height:1em;line-height:1;flex:none}
+.flame-own .icn{width:1em;height:1em}
+.flame-own.own-icon{color:var(--streak-ink, var(--orange))}
+.flame-own.own-icon .icn,.flame-own.own-emoji{filter:drop-shadow(0 0 .28em var(--flame-glow, transparent))}
+.flame-own .own-e{font-size:1em;line-height:1}
+.sip-preview{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:600;margin:4px 0 8px}
+.sip-preview .flame-own,.sip-preview .icn{font-size:28px}
+.sip-cap{margin-bottom:14px;line-height:1.45}
+.sip-h{margin:12px 0 8px}
+.sip-emoji{display:flex;flex-wrap:wrap;gap:8px}
+.glyph-cell.sip-cell.on{background:var(--surface-2);color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.sip-input{margin-top:10px}
+.sip-bad{color:var(--red);margin-top:6px}
 .flame-hat{position:absolute;left:50%;bottom:calc(100% - 8px);width:24px;height:22px;transform:translateX(-46%) rotate(-8deg);pointer-events:none}
 .flame-hat svg{display:block;overflow:visible}
 .fh-spring{width:30px;height:16px;bottom:calc(100% - 7px)}

@@ -18,6 +18,7 @@ import { YearHomeCard } from '../components/YearReview.jsx'
 import { WeeklySetsHomeLine } from '../components/WeeklySets.jsx'
 import MonthGoals from '../components/MonthGoals.jsx'
 import { FlameHat, HolidayBanner } from '../components/HolidayDecor.jsx'
+import StreakFlame from '../components/StreakFlame.jsx'
 import { isDeloadDay, nextDeloadWeek, deloadSuggestion, pushBack, skipDeload, addDeload, dismissSuggestion } from '../lib/deload-cycle.js'
 import { readReopen, clearReopen } from '../lib/forgotten-workout.js'
 import { editCompletedSession } from '../lib/session-edit.js'
@@ -231,7 +232,7 @@ export default function Home() {
           <div className="row" style={{ gap: 7, fontSize: 22, fontWeight: 600, letterSpacing: '-.021em' }}>
             <span className="streak-flame">
               <FlameHat />
-              <Icon name="flame" style={{ color: 'var(--orange)' }} />
+              <StreakFlame />
             </span>
             {t('{0} week streak', streakWeeks(S))}
           </div>
