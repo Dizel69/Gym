@@ -92,6 +92,26 @@ describe('year review', () => {
     expect(women.community.average).toBe(51)
   })
 
+  it('reads one month the same way as a year, and leaves an empty month at zero', () => {
+    const S = {
+      unit: 'kg',
+      workouts: [
+        workout('2026-03-02', { entries: [{ id: '0025', sets: [{ w: 50, r: 5, done: true }] }] }),
+        workout('2026-03-09', { entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] }),
+        workout('2026-04-06', { entries: [{ id: '0025', sets: [{ w: 70, r: 5, done: true }] }] }),
+      ],
+    }
+    const month = monthStats(S, '2026-03')
+    expect(month.workouts).toBe(2)
+    expect(month.progress).toMatchObject({ id: '0025', delta: 10, first: { w: 50 }, last: { w: 60 } })
+    expect(month.streak).toBe(2)
+    expect(month.everyDays).toBe(7)
+    const empty = monthStats(S, '2026-02')
+    expect(empty.workouts).toBe(0)
+    expect(empty.progress).toBeNull()
+    expect(empty.volume).toBe(0)
+  })
+
   it('turns a pound log into tonnes', () => {
     const S = { unit: 'lb', workouts: [workout('2026-06-01', { entries: [{ id: '0025', sets: [{ w: 220.462262, r: 10, done: true }] }] })] }
     expect(yearReview(S, 2026).tonnes).toBe(1)

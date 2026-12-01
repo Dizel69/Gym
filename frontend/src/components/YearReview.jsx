@@ -81,17 +81,19 @@ function progressSlide(review) {
   }
 }
 
-export function yearSlides(review) {
-  if (!review) return []
+function buildSlides(review, scope) {
+  if (!review || !review.workouts) return []
+  const month = scope === 'month'
+  const title = month ? monthTitle(review.ym, true) : String(review.year)
   const slides = [
-    { key: 'cover', kicker: String(review.year), value: t('Your year'), note: t('{0} workouts, from your own log.', fmtNum(review.workouts)) },
+    { key: 'cover', kicker: title, value: month ? t('Your month') : t('Your year'), note: t('{0} workouts, from your own log.', fmtNum(review.workouts)) },
     {
       key: 'workouts',
       kicker: t('Workouts'),
       value: fmtNum(review.workouts),
       note: review.everyDays
         ? everyDaysText(review.everyDays)
-        : t('The only one in the log this year.'),
+        : t(month ? 'The only one in the log this month.' : 'The only one in the log this year.'),
     },
     {
       key: 'lifted',
@@ -116,7 +118,7 @@ export function yearSlides(review) {
     value: favoriteName(review.favorite),
     note: t('{0} working sets', review.favorite.sets) + '. ' + t('Nothing else shows up this often.'),
   })
-  if (review.busiest && review.workouts > 1) slides.push({
+  if (!month && review.busiest && review.workouts > 1) slides.push({
     key: 'busiest',
     kicker: t('Busiest month'),
     value: monthTitle(review.busiest.ym, false),
@@ -148,12 +150,20 @@ export function yearSlides(review) {
   })
   slides.push({
     key: 'summary',
-    kicker: String(review.year),
-    value: t('The whole year'),
+    kicker: title,
+    value: month ? t('The whole month') : t('The whole year'),
     note: '',
     lines: summaryLines(review),
   })
   return slides
+}
+
+export function yearSlides(review) {
+  return buildSlides(review, 'year')
+}
+
+export function monthSlides(review) {
+  return buildSlides(review, 'month')
 }
 
 function thingText(joke) {
@@ -286,15 +296,12 @@ function paintSummary(ctx, slide) {
   ctx.fillText('openGym', 88, 1800)
 }
 
-function YearStory({ year, years, close }) {
-  const S = useStore(s => s.S)
+function Story({ slides, chips, chip, onChip, shareTitle, fileName, close }) {
   const toast = useUI(s => s.toast)
-  const [y, setY] = useState(year)
   const [i, setI] = useState(0)
-  const review = useMemo(() => yearReview(S, y), [S, y])
-  const slides = useMemo(() => yearSlides(review), [review, S.lang])
   const slide = slides[Math.min(i, Math.max(slides.length - 1, 0))] || null
   const go = (dir) => setI(n => Math.min(slides.length - 1, Math.max(0, n + dir)))
+  useEffect(() => { setI(0) }, [chip])
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'ArrowRight') go(1)
@@ -309,7 +316,7 @@ function YearStory({ year, years, close }) {
     try {
       const canvas = document.createElement('canvas')
       paintSlide(canvas, slide)
-      const how = await shareWorkoutCard(canvas, t('Your year'), 'opengym-year.png')
+      const how = await shareWorkoutCard(canvas, shareTitle, fileName)
       if (how === 'saved') toast(t('Workout card saved'))
     } catch (e) {
       if (e?.name !== 'AbortError') toast(t('Could not share'))
@@ -317,8 +324,8 @@ function YearStory({ year, years, close }) {
   }
   if (!slide) return <div className="muted small">{t('Finish your first workout to see progress curves here.')}</div>
   return <div className="year-story">
-    {years.length > 1 && <div className="year-years">
-      {years.map(item => <button key={item} type="button" className={item === y ? 'on' : ''} onClick={() => { setY(item); setI(0) }}>{item}</button>)}
+    {chips?.length > 1 && <div className="year-years">
+      {chips.map(item => <button key={item} type="button" className={item === chip ? 'on' : ''} onClick={() => onChip(item)}>{item}</button>)}
     </div>}
     <div className="year-dots" aria-hidden="true">{slides.map((s, n) => <span key={s.key} className={n <= i ? 'on' : ''} />)}</div>
     <button type="button" className="year-hit left" aria-label={t('Back')} onClick={() => go(-1)} />
@@ -334,6 +341,27 @@ function YearStory({ year, years, close }) {
       <Button size="sm" trailingIcon="chevronRight" disabled={i === slides.length - 1} onClick={() => go(1)}>{t('Next')}</Button>
     </div>
   </div>
+}
+
+function YearStory({ year, years, close }) {
+  const S = useStore(s => s.S)
+  const [y, setY] = useState(year)
+  const review = useMemo(() => yearReview(S, y), [S, y])
+  const slides = useMemo(() => yearSlides(review), [review, S.lang])
+  return <Story slides={slides} chips={years} chip={y} onChip={setY} shareTitle={t('Your year')} fileName="opengym-year.png" close={close} />
+}
+
+function MonthStory({ ym, close }) {
+  const S = useStore(s => s.S)
+  const review = useMemo(() => monthStats(S, ym), [S, ym])
+  const slides = useMemo(() => monthSlides(review), [review, S.lang])
+  return <Story slides={slides} shareTitle={t('Your month')} fileName="opengym-month.png" close={close} />
+}
+
+export function monthReviewSheet(ym) {
+  const stat = monthStats(useStore.getState().S, ym)
+  if (!stat.workouts) return
+  useUI.getState().openSheet(close => <MonthStory ym={ym} close={close} />)
 }
 
 export function yearReviewSheet(year) {
@@ -404,5 +432,8 @@ export function MonthStatsCard() {
       <div><span className="dim">{t('Lifted')}</span><b>{liftedText(stat)}</b></div>
     </div> : <div className="muted small" style={{ marginTop: 10 }}>{t('No workouts this month.')}</div>}
     {compare && <div className="muted small" style={{ marginTop: 8 }}>{compare}</div>}
+    {stat.workouts > 0 && <div className="month-play">
+      <Button size="sm" icon="sparkles" onClick={() => monthReviewSheet(ym)}>{t('Play your month')}</Button>
+    </div>}
   </div>
 }

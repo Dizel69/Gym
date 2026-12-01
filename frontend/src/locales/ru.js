@@ -1825,4 +1825,8 @@ export default {
   'Sun': 'Солнце',
   'Dumbbell': 'Гантель',
   'Kettlebell': 'Гиря',
+  'Your month': 'Твой месяц',
+  'Play your month': 'История месяца',
+  'The whole month': 'Весь месяц',
+  'The only one in the log this month.': 'Единственная в журнале за этот месяц.',
 }

@@ -251,6 +251,7 @@ h4.sec{
 .month-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .month-stats span{display:block;font-size:12px}
 .month-stats b{display:block;font-size:22px;font-weight:700;margin-top:2px}
+.month-play{margin-top:12px}
 .year-note{color:#9aa3b2;font-size:15px;line-height:1.4}
 .year-summary{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .year-summary span{display:block;color:#9aa3b2;font-size:12px;letter-spacing:.06em;text-transform:uppercase}

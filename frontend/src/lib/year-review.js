@@ -314,9 +314,21 @@ export function yearReview(S, year) {
   }
 }
 
-/** One calendar month. An empty month is zeros, so the pager can land on it. */
+/** One calendar month, with the same story numbers as a year. An empty month is zeros, so the pager can land on it. */
 export function monthStats(S, ym) {
   const key = String(ym)
   const workouts = (S?.workouts || []).filter(w => typeof w?.d === 'string' && w.d.startsWith(key + '-'))
-  return { ym: key, ...pack(S, workouts) }
+  const base = { ym: key, ...pack(S, workouts), streak: 0, spanDays: 0, everyDays: null, progress: null }
+  if (!workouts.length) return base
+  const sorted = [...workouts].sort((a, b) => String(a.d).localeCompare(String(b.d)) || whenOf(a) - whenOf(b))
+  const firstDay = dayNum(sorted[0].d)
+  const lastDay = dayNum(sorted[sorted.length - 1].d)
+  const spanDays = firstDay != null && lastDay != null ? lastDay - firstDay : 0
+  return {
+    ...base,
+    streak: longestWeekRun(workouts, weekStartOf(S)),
+    spanDays,
+    everyDays: workouts.length > 1 && spanDays > 0 ? Math.max(1, Math.round(spanDays / (workouts.length - 1))) : null,
+    progress: progressOf(sorted, S),
+  }
 }
