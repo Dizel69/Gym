@@ -293,6 +293,18 @@ export function entryOnLine(entry, cfg) {
   return got != null && got === Number(cfg.reps)
 }
 
+/** The "Last time" line may ignore the rep line. Missing and false keep the line. */
+export const lastAnyReps = S => S?.lastAnyReps === true
+
+/**
+ * What the workout card calls last time. The rep line stays unless the switch is on,
+ * and then the newest session of the exercise counts, whatever its reps were.
+ * The rows a session opens with still come from lastEntryFor on the line.
+ */
+export function lastTimeFor(S, exId, cfg) {
+  return lastEntryFor(S, exId, lastAnyReps(S) ? null : cfg)
+}
+
 export function lastEntryFor(S, exId, cfg) {
   const line = cfg && splitsByReps(cfg) ? cfg : null
   for (let i = S.workouts.length - 1; i >= 0; i--) {

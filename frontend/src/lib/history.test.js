@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { nextTrainingDay, modeOf, isTimed, fmtSec, setLabel, defaultConfig, buildSets, freestyleConfig, exLine, workoutVolume, bestWeightFor, bestWeightForEntry, effortOf, stepEffort, capEffort, isBw, isPerSide, sideReps, repStep, cascadeWeight, insertWarmupRow, removeRowAt, workSetsDone, setsDone, setsDoneActive, setUnits, doneUnits, setUnitsTotal, pairAdjacent, unpairSuperset, supersetUnits, applyIntensifierPlan, pinnedNoteFor, exNoteFor, effectiveRoutineIds, effectiveRoutines, effectiveRoutineId, effectiveRoutine, lastEntryFor, entryExcluded } from './history.js'
+import { nextTrainingDay, modeOf, isTimed, fmtSec, setLabel, defaultConfig, buildSets, freestyleConfig, exLine, workoutVolume, bestWeightFor, bestWeightForEntry, effortOf, stepEffort, capEffort, isBw, isPerSide, sideReps, repStep, cascadeWeight, insertWarmupRow, removeRowAt, workSetsDone, setsDone, setsDoneActive, setUnits, doneUnits, setUnitsTotal, pairAdjacent, unpairSuperset, supersetUnits, applyIntensifierPlan, pinnedNoteFor, exNoteFor, effectiveRoutineIds, effectiveRoutines, effectiveRoutineId, effectiveRoutine, lastEntryFor, lastTimeFor, entryExcluded } from './history.js'
 import { makeSideSet, setSideField, toggleSide } from './workout-model.js'
 import { EXDB } from './exercises.js'
 
@@ -1157,6 +1157,27 @@ describe('nextTrainingDay on a combined day', () => {
       week: { 3: ['r1', 'r2'], 5: ['r3'] }, dayPlan: {},
     }
     expect(nextTrainingDay(S, TUE)).toMatchObject({ weekday: 5 })
+  })
+})
+
+describe('last time across rep lines', () => {
+  const id = '0025'
+  const session = (d, reps, w) => ({
+    d,
+    entries: [{ id, target: { mode: 'reps', reps, repsTop: reps, weight: w }, sets: [{ w, r: reps, done: true }] }],
+  })
+  const log = { workouts: [session('2026-10-07', 8, 55), session('2026-10-15', 12, 50)] }
+  const line = { id, mode: 'reps', reps: 8, weight: 60 }
+
+  it('stays on the same rep line until any session is allowed', () => {
+    expect(lastTimeFor(log, id, line).d).toBe('2026-10-07')
+    expect(lastTimeFor({ ...log, lastAnyReps: true }, id, line).d).toBe('2026-10-15')
+    expect(lastTimeFor({ ...log, lastAnyReps: false }, id, line).d).toBe('2026-10-07')
+  })
+
+  it('still opens the next session from the same rep line', () => {
+    const rows = buildSets({ ...log, lastAnyReps: true, exWeights: {} }, { id, mode: 'reps', sets: 1, reps: 8, weight: 60 })
+    expect(rows.map(s => s.w)).toEqual([55])
   })
 })
 

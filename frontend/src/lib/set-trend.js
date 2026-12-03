@@ -19,7 +19,7 @@
 //
 // Nothing is stored: it is worked out from the log whenever a row is drawn.
 import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.js'
-import { lastEntryFor, modeOf, fmtSec } from './history.js'
+import { lastTimeFor, modeOf, fmtSec } from './history.js'
 import { isAssisted } from './exercises.js'
 import { estimate1RM } from './onerm.js'
 import { t, getLang } from './i18n-core.js'
@@ -121,11 +121,11 @@ export function setTrendsFor(entry, last, { formula, mode, assisted } = {}) {
 
 /**
  * Last time as of a saved workout `w`: the log as it stood before it, asked the way the workout
- * screen asks (lastEntryFor, including the rep line when the saved target has one).
+ * screen asks. The rep line holds unless Last time from any session is on.
  */
 export function lastTimeBefore(S, w, entry) {
   const cfg = { ...(entry?.target || {}), id: entry?.id }
-  return lastEntryFor(historyBefore(S, w), entry?.id, cfg)
+  return lastTimeFor(historyBefore(S, w), entry?.id, cfg)
 }
 
 /** The glyph for a trend. */

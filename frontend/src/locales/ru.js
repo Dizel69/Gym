@@ -1829,4 +1829,11 @@ export default {
   'Play your month': 'История месяца',
   'The whole month': 'Весь месяц',
   'The only one in the log this month.': 'Единственная в журнале за этот месяц.',
+  'Chart': 'График',
+  '% BW': '% веса',
+  'Heaviest set as a share of body weight, per workout': 'Самый тяжёлый подход как доля веса тела, по тренировкам',
+  'Estimated 1RM as a share of body weight, per workout': 'Расчётный максимум как доля веса тела, по тренировкам',
+  'Body weight over this period: {0} → {1}. Bodyweight and assisted exercises count your body weight as part of the load.': 'Вес тела за это время: {0} → {1}. Подтягивания, брусья и тренажёр с помощью считают вес тела частью нагрузки.',
+  'Last time from any session': 'В прошлый раз — из любой тренировки',
+  'Any session of this exercise counts, not only the same number of reps.': 'Считается любая тренировка этого упражнения, не только с тем же числом повторов.',
 }

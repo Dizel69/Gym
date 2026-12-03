@@ -401,6 +401,10 @@ export default function Settings() {
         subtitle={t('A small ↑, = or ↓ on each set you finish, in the workout and in History.')}>
         <Switch aria-label={t('Compare sets with last time')} checked={S.setTrend !== false} onChange={v => update(s => { s.setTrend = v })} />
       </Row>
+      <Row icon="history" iconTint="var(--blue)" title={t('Last time from any session')}
+        subtitle={t('Any session of this exercise counts, not only the same number of reps.')}>
+        <Switch aria-label={t('Last time from any session')} checked={S.lastAnyReps === true} onChange={v => update(s => { s.lastAnyReps = v })} />
+      </Row>
       <Row icon="timer" iconTint="var(--acc)" title={t('Timed holds start by themselves')}
         subtitle={t('Rest ends, then 3, 2, 1, and the hold starts. At zero the set logs itself.')}>
         <Switch aria-label={t('Timed holds start by themselves')} checked={S.autoHolds !== false} onChange={v => update(s => { s.autoHolds = v })} />

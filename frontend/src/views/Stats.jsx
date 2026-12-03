@@ -17,6 +17,7 @@ import TodaySuggestion from '../components/TodaySuggestion.jsx'
 import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.js'
 import { fatigueStateOf } from '../lib/recovery-view.js'
 import { e1rmSeries, best1RM } from '../lib/onerm.js'
+import { relativeSeries } from '../lib/relative-strength.js'
 import { StrengthLevelsCard } from '../components/StrengthLevel.jsx'
 import { WeeklySetsCard } from '../components/WeeklySets.jsx'
 import { MonthStatsCard } from '../components/YearReview.jsx'
@@ -299,6 +300,7 @@ export default function Stats() {
   const [timeWin, setTimeWin] = useState(30)
   const [exId, setExId] = useState(null)
   const [exMetric, setExMetric] = useState('top')
+  const [relBasis, setRelBasis] = useState('e1rm')
   const now = Date.now()
   const kind = displayScale(S)
   const hd = scaleName(kind)
@@ -432,6 +434,28 @@ export default function Stats() {
   const e1ChartPts = useMemo(() => e1Pts.map(p => ({ t: p.t, y: p.y, d: p.d })), [e1Pts])
   const e1Best = curEx && curMode === 'reps' ? best1RM(S, curEx) : null
   const showE1 = e1Pts.length > 0
+  // The lift as a share of the body weight that day. Dates stay across; the line
+  // rises only when the load grew faster than body weight. A flat 100% top-set
+  // line (a bare pull-up) is not offered. An assistance machine has no 1RM line.
+  const relE1 = useMemo(
+    () => (curEx && curMode === 'reps' ? relativeSeries(S, curEx, { basis: 'e1rm' }) : []),
+    [S, curEx, curMode],
+  )
+  const relTop = useMemo(
+    () => (curEx && curMode === 'reps' ? relativeSeries(S, curEx, { basis: 'top' }) : []),
+    [S, curEx, curMode],
+  )
+  const canRelE1 = relE1.length >= 2 && !relE1.some(p => p.assisted)
+  const canRelTop = relTop.length >= 2 && relTop.some(p => Math.abs(p.y - relTop[0].y) > 1e-9)
+  const relBoth = canRelE1 && canRelTop
+  const relUsed = relBasis === 'top' ? (canRelTop ? 'top' : 'e1rm') : (canRelE1 ? 'e1rm' : 'top')
+  const relPts = relUsed === 'top' ? relTop : relE1
+  const showRel = canRelE1 || canRelTop
+  const onRel = showRel && exMetric === 'bodyweight'
+  const relChartPts = useMemo(() => relPts.map(p => ({
+    t: p.t, y: p.y * 100, d: p.d,
+    note: (relUsed === 'e1rm' ? t('Est. 1RM') + ' ' : '') + fmtNum(p.load) + ' ' + S.unit + ' @ ' + fmtNum(p.bw) + ' ' + S.unit,
+  })), [relPts, relUsed, S.unit])
   // Effort on this exercise, per session. It rides on the top-set curve as well as having a
   // curve of its own, because the two only mean something together: the same weight moved
   // with more left in the tank is progress a weight-only chart draws as a flat line.
@@ -449,6 +473,15 @@ export default function Stats() {
   const exOpts = [{ value: 'top', label: t('Top set') }]
   if (showE1) exOpts.push({ value: 'e1rm', label: t('Est. 1RM') })
   if (showEff) exOpts.push({ value: 'effort', label: t('Effort') })
+  if (relBoth) {
+    exOpts.push({ value: 'bw-e1rm', label: t('Bodyweight') + ' · ' + t('Est. 1RM') })
+    exOpts.push({ value: 'bw-top', label: t('Bodyweight') + ' · ' + t('Top set') })
+  } else if (showRel) exOpts.push({ value: 'bodyweight', label: t('Bodyweight') })
+  const exMetricValue = onRel ? (relBoth ? 'bw-' + relUsed : 'bodyweight') : onEff ? 'effort' : onE1 ? 'e1rm' : 'top'
+  const pickMetric = v => {
+    if (v === 'bw-e1rm' || v === 'bw-top') { setRelBasis(v.slice(3)); setExMetric('bodyweight') }
+    else setExMetric(v)
+  }
 
   if (medalPreviewOn()) return <MedalGallery />
 
@@ -503,18 +536,23 @@ export default function Stats() {
                 match: (option, query) => matchExercise(matcherOf(option.value), query),
               }} />
           </div>
-          {exOpts.length > 1 && <Segmented className="seg-range" value={onEff ? 'effort' : onE1 ? 'e1rm' : 'top'} onChange={setExMetric} options={exOpts} />}
+          {exOpts.length > 1 && <SelectRow title={t('Chart')} sheetTitle={t('Chart')} value={exMetricValue} onChange={pickMetric} options={exOpts} />}
           <div className="chart">
             {onEff
               ? <LineChart points={effPts} h={150} unit={hd} color="var(--yellow)" invert={kind === 'rir'} />
+              : onRel
+              ? <LineChart points={relChartPts} h={150} unit={t('% BW')} color="var(--blue)" />
               : <LineChart points={onE1 ? e1ChartPts : topPts} h={150} unit={exUnit} color="var(--blue)" />}
           </div>
           <div style={{ marginTop: 8 }}>{exList.map((p, i) => <div key={i} className="row between small" style={{ padding: '6px 0', borderBottom: 'var(--hair) solid var(--sep)' }}>
             <span className="muted">{fmtDate(p.d, true)}</span><span>{p.sets.map(s => setLabel(curEx, s, p.target)).join('  ')}</span></div>)}</div>
           <div className="small dim" style={{ marginTop: 8 }}>
-            {onEff ? t('Average effort per workout') : onE1 ? t('Estimated 1RM per workout') : curCardio ? t('Top speed per workout') : curTimed ? t('Longest hold per workout') : repsOnly ? t('Most reps in a set per workout') : t('Best set weight per workout')}
-            {onEff ? '' : <> · {t('Best:')}{' '}<b className="accent">{fmtNum(onE1 ? e1Best.est : exBest)} {onE1 ? S.unit : exUnit}</b></>}
+            {onRel ? (relUsed === 'top' ? t('Heaviest set as a share of body weight, per workout') : t('Estimated 1RM as a share of body weight, per workout')) : onEff ? t('Average effort per workout') : onE1 ? t('Estimated 1RM per workout') : curCardio ? t('Top speed per workout') : curTimed ? t('Longest hold per workout') : repsOnly ? t('Most reps in a set per workout') : t('Best set weight per workout')}
+            {onEff ? '' : onRel ? <> · {t('Best:')}{' '}<b className="accent">{fmtNum(Math.max(0, ...relPts.map(p => p.y * 100)))} {t('% BW')}</b></> : <> · {t('Best:')}{' '}<b className="accent">{fmtNum(onE1 ? e1Best.est : exBest)} {onE1 ? S.unit : exUnit}</b></>}
           </div>
+          {onRel && relPts.length >= 2 && <div className="small dim" style={{ marginTop: 4 }}>
+            {t('Body weight over this period: {0} → {1}. Bodyweight and assisted exercises count your body weight as part of the load.', fmtNum(relPts[0].bw) + ' ' + S.unit, fmtNum(relPts[relPts.length - 1].bw) + ' ' + S.unit)}
+          </div>}
           {onE1 && <div className="small dim" style={{ marginTop: 4 }}>
             {t('Best estimate from {0} on {1} — an estimate, not a tested max.', fmtNum(e1Best.w) + ' ' + S.unit + ' × ' + (e1Best.side ? t('{0} per side', e1Best.r) : e1Best.r), fmtDate(e1Best.d, true))}
           </div>}

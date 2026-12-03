@@ -1224,6 +1224,27 @@ describe('workout compact view', () => {
     expect(container.textContent).not.toContain('55×12')
   })
 
+  it('recaps the newest session of the exercise when any session counts', async () => {
+    const low = exercise('plain-bench', [false], {
+      target: { mode: 'reps', reps: 8, repsTop: 8, weight: 60, bodyweight: false },
+    })
+    await mount([low], 0, {
+      lastAnyReps: true,
+      workouts: [
+        { d: '2026-10-07', entries: [{ id: 'plain-bench', target: { reps: 8, repsTop: 8, weight: 55 }, sets: [
+          { w: 55, r: 8, done: true },
+        ] }] },
+        { d: '2026-10-15', entries: [{ id: 'plain-bench', target: { reps: 12, repsTop: 12, weight: 50 }, sets: [
+          { w: 50, r: 12, done: true },
+        ] }] },
+      ],
+    })
+
+    expect(container.textContent).toContain('Last time')
+    expect(container.textContent).toContain('50×12')
+    expect(container.textContent).toContain('15 Oct')
+  })
+
   it('keeps those same elements in list mode (the strip is compact-only)', async () => {
     const state = {
       workoutView: 'list',

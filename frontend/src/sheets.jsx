@@ -30,6 +30,7 @@ import { scheduleFor } from './lib/week-cycle.js'
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP } from './lib/onerm.js'
 import { StrengthLevelBlock } from './components/StrengthLevel.jsx'
 import { exerciseHistory, planWeightPoints } from './lib/exercise-history.js'
+import { relativeSeries } from './lib/relative-strength.js'
 import { sessionPrescription, writeLinearPlanWeights, applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, weightIncrement } from './lib/progression.js'
 import { normalizeRepRange } from './lib/rep-range.js'
 import { MOBILE, shareExport, printHtml } from './lib/mobile.js'
@@ -852,8 +853,21 @@ function ExerciseHistory({ exId }) {
   const st = useStore(s => s.S)
   const ex = exOr(exId)
   const h = useMemo(() => exerciseHistory(st, exId), [st.workouts, exId])
+  const rel = useMemo(() => {
+    const e1 = relativeSeries(st, exId, { basis: 'e1rm' })
+    const top = relativeSeries(st, exId, { basis: 'top' })
+    const canE1 = e1.length >= 2 && !e1.some(p => p.assisted)
+    const canTop = top.length >= 2 && top.some(p => Math.abs(p.y - top[0].y) > 1e-9)
+    return canE1 ? e1 : canTop ? top : []
+  }, [st, exId])
   const [curve, setCurve] = useState('top')
   const onE1 = curve === 'e1rm' && h.e1rmPoints.length > 0
+  const onRel = curve === 'bodyweight' && rel.length >= 2
+  const relChart = useMemo(() => rel.map(p => ({ t: p.t, y: p.y * 100, d: p.d })), [rel])
+  const relBest = Math.max(0, ...rel.map(p => p.y * 100))
+  const curves = [{ value: 'top', label: t('Top set') }]
+  if (h.e1rmPoints.length > 0 && h.metric === 'weight') curves.push({ value: 'e1rm', label: t('Est. 1RM') })
+  if (rel.length >= 2) curves.push({ value: 'bodyweight', label: t('Bodyweight') })
   const unit = h.metric === 'weight' ? st.unit : h.metric === 'reps' ? t('reps') : h.metric === 'sec' ? 's' : t('min')
   const e1Best = useMemo(() => Math.max(0, ...h.e1rmPoints.map(p => p.y)), [h])
   if (!h.total) return <>
@@ -868,14 +882,13 @@ function ExerciseHistory({ exId }) {
     <h3 className="capitalize" style={{ marginBottom: 2 }}>{exerciseNameFor(ex)}</h3>
     <div className="muted small" style={{ marginBottom: 10 }}>{t('Exercise history')} · {t(h.total === 1 ? '{0} session' : '{0} sessions', h.total)}</div>
     {/* Only reps work with a load produces an estimate, so the toggle is absent for the rest. */}
-    {h.e1rmPoints.length > 0 && h.metric === 'weight' && <Segmented className="seg-range" value={curve} onChange={setCurve}
-      options={[{ value: 'top', label: t('Top set') }, { value: 'e1rm', label: t('Est. 1RM') }]} />}
+    {curves.length > 1 && <Segmented className="seg-range" value={onRel ? 'bodyweight' : onE1 ? 'e1rm' : 'top'} onChange={setCurve} options={curves} />}
     <div className="chart" style={{ marginTop: 8 }}>
-      <LineChart points={onE1 ? h.e1rmPoints : h.points} h={140} unit={onE1 ? st.unit : unit} color="var(--blue)" />
+      <LineChart points={onRel ? relChart : onE1 ? h.e1rmPoints : h.points} h={140} unit={onRel ? t('% BW') : onE1 ? st.unit : unit} color="var(--blue)" />
     </div>
     <div className="small row" style={{ margin: '6px 0 4px', gap: 5 }}>
       <Icon name="trophy" style={{ fontSize: 14, color: 'var(--yellow)' }} />
-      {t('Best:')} <b className="accent">{fmtNum(onE1 ? e1Best : h.best)} {onE1 ? st.unit : unit}</b>
+      {t('Best:')} <b className="accent">{fmtNum(onRel ? relBest : onE1 ? e1Best : h.best)} {onRel ? t('% BW') : onE1 ? st.unit : unit}</b>
     </div>
     <h4 className="sec">{h.sessions.length < h.total ? t('Last {0} sessions', h.sessions.length) : t('Sessions')}</h4>
     <div className="list">
