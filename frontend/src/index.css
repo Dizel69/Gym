@@ -171,6 +171,23 @@ body.resting #app{padding-bottom:calc(206px + var(--sab))}
 .workout-end-spacer{height:0}
 @keyframes viewfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #app.vfade{animation:viewfade var(--med) var(--ease)}
+/* Settings arrives like a pushed page (lib/page-motion.js): in from the right, back out to the left. */
+@keyframes viewpush{from{transform:translateX(100%)}to{transform:none}}
+@keyframes viewpop{from{transform:translateX(-28%);opacity:.7}to{transform:none;opacity:1}}
+#app.vpush{animation:viewpush .38s cubic-bezier(.32,.72,0,1)}
+#app.vpop{animation:viewpop .34s cubic-bezier(.32,.72,0,1)}
+body:has(#app.vpush),body:has(#app.vpop){overflow-x:clip}
+/* Settings root and its pages (views/Settings.jsx). The back button names where it returns. */
+.sp-nav{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,max-content) minmax(0,1fr);align-items:center;column-gap:6px;min-height:44px;margin:4px -6px 10px}
+.sp-back{display:inline-flex;align-items:center;gap:2px;color:var(--acc);font-size:17px;padding:6px;border-radius:10px;min-width:0;max-width:50vw;justify-self:start}
+.sp-back span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-back .icn{font-size:22px;--icon-stroke:2.2;flex:none}
+.sp-title{text-align:center;font-weight:600;font-size:17px;line-height:1.2;margin:0;overflow:hidden;overflow-wrap:anywhere}
+.sp-root-title{font-size:34px;line-height:1.06;font-weight:700;letter-spacing:-.028em;margin:2px 0 14px}
+.lrow.sp-acct{padding-block:12px;gap:14px}
+.sp-avatar{width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:22px;background:linear-gradient(160deg,var(--surface-3),var(--surface-2));color:var(--label-2);overflow:hidden}
+.sp-avatar.on{background:color-mix(in srgb,var(--acc) 22%,var(--surface));color:var(--acc);font-size:24px;font-weight:700}
+.sp-acct .lrow-t{font-size:19px;font-weight:600}
 
 /* sync banner: one line for a signed-in user whose changes are not on the server yet */
 .sync-banner{

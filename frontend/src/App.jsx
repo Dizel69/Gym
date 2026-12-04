@@ -25,6 +25,7 @@ import RestTimer from './components/RestTimer.jsx'
 import TimerFlash from './components/TimerFlash.jsx'
 import { HolidayLayer } from './components/HolidayDecor.jsx'
 import { tintCss } from './lib/streak-icons.js'
+import { pageMotion } from './lib/page-motion.js'
 import Login from './views/Login.jsx'
 import MobileOnboarding from './views/MobileOnboarding.jsx'
 import Home from './views/Home.jsx'
@@ -144,13 +145,15 @@ function Shell() {
   )
 
   const ownTints = tintCss(S)
+  const motion = pageMotion(pathRef.current, loc.pathname, navType)
+  const arrive = motion === 'push' ? 'vpush' : motion === 'pop' ? 'vpop' : 'vfade'
   return (
     <>
       {ownTints && <style>{ownTints}</style>}
       {authed && !needsMobileOnboarding && <HolidayLayer />}
       {/* keyed on the route: a view that throws is contained, and switching tabs
           re-mounts the boundary, so the tab bar is always a way out */}
-      <div id="app" className="vfade" key={loc.pathname}>
+      <div id="app" className={arrive} key={loc.pathname}>
         <ErrorBoundary>
           {authed && !needsMobileOnboarding && <SyncBanner />}
           {!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : (
@@ -168,6 +171,7 @@ function Shell() {
               <Route path="/library" element={<Library />} />
               <Route path="/muscles" element={<Muscles />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/settings/:page" element={<Settings />} />
               <Route path="/photos" element={<Photos />} />
               {/* The Coach screens gate themselves on the instance config; the routes exist
                   unconditionally so a deep link from a notification lands somewhere sane

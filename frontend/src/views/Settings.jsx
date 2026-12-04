@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, forwardRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { workoutControls } from '../lib/workout-controls.js'
 import { convertStateUnit } from '../lib/units.js'
@@ -27,6 +27,22 @@ import { starterBands, newBandId, BAND_COLORS, bandsOf } from '../lib/bands.js'
 import { EVERY_CHOICES, deloadCycleOf, setDeloadEvery, setDeloadAuto } from '../lib/deload-cycle.js'
 import StreakIconPicker from '../components/StreakIconPicker.jsx'
 import StreakFlame from '../components/StreakFlame.jsx'
+
+// The settings root (upstream's grouped pages, adapted). Same switches as the one long
+// list; each row opens a page. Watches, modules, integrations and extra languages stay out.
+const PAGES = {
+  workout: { title: 'Workout', icon: 'play', tint: 'var(--green)' },
+  alerts: { title: 'Timer alerts', icon: 'speaker', tint: 'var(--pink)' },
+  plan: { title: 'Plan & schedule', icon: 'calendar', tint: 'var(--orange)' },
+  reminders: { title: 'Reminders', icon: 'bell', tint: 'var(--red)' },
+  units: { title: 'Units & language', icon: 'ruler', tint: 'var(--teal)' },
+  equipment: { title: 'Equipment', icon: 'kettlebell', tint: 'var(--indigo)' },
+  look: { title: 'Look & Home', icon: 'palette', tint: 'var(--purple)' },
+  data: { title: 'Data & backup', icon: 'folder', tint: 'var(--blue)' },
+  about: { title: 'About & updates', icon: 'info', tint: 'var(--grey)' },
+  account: { title: 'Account', icon: 'personCircle', tint: 'var(--grey)' },
+  advanced: { title: 'Fine-tuning', icon: 'wrench', tint: 'var(--grey)', parent: 'workout' },
+}
 
 function YearArchive({ S }) {
   const years = reviewYears(S)
@@ -200,12 +216,75 @@ export default function Settings() {
     },
   })
 
-  return <div className="narrow">
-    <div className="hdr">
-      <button className="iconbtn" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 10 }}><h1>{t('Settings')}</h1></div>
-    </div>
+  // A page of settings, or the root index. An unknown path stays on the root.
+  const rawPage = useParams().page
+  const page = PAGES[rawPage] ? rawPage : null
+  const parent = page && PAGES[page].parent
+  const showReminders = !!(user || MOBILE)
+  // Back the way you came when there is a way, so the page slides back out. A link opened
+  // with nothing behind it steps up to the parent.
+  const back = () => {
+    const up = !page ? '/home' : parent ? '/settings/' + parent : '/settings'
+    if ((window.history.state?.idx || 0) > 0) nav(-1)
+    else nav(up, { replace: true })
+  }
+  const open = id => nav('/settings/' + id)
+  const acctCard = DEMO
+    ? { title: t('Demo'), sub: t('Example data, stored only in this browser — change anything you like.') }
+    : user
+      ? { title: user.name || t('Account'), sub: MOBILE ? t('Synced with your openGym server.') : (user.login || t('Signed in — data syncs to this profile.')) }
+      : MOBILE
+        ? { title: t('This phone'), sub: t('All data stays on this phone') }
+        : { title: t('Guest'), sub: t('Guest mode — data lives only in this browser.') }
+  const letter = user && !DEMO ? (String(user.name || '').trim().slice(0, 1).toUpperCase() || '?') : ''
 
+  return <div className="narrow">
+    {page ? (
+      <div className="sp-nav">
+        <button className="sp-back" onClick={back}>
+          <Icon name="chevronLeft" /><span>{parent ? t(PAGES[parent].title) : t('Settings')}</span>
+        </button>
+        <h1 className="sp-title">{t(PAGES[page].title)}</h1>
+        <span />
+      </div>
+    ) : (
+      <div className="sp-nav">
+        <button className="sp-back" onClick={back} aria-label={t('Home')}><Icon name="chevronLeft" /><span>{t('Home')}</span></button>
+      </div>
+    )}
+
+    {!page && <>
+      <h1 className="sp-root-title">{t('Settings')}</h1>
+      <Section>
+        <button type="button" className="lrow tap sp-acct" onClick={() => open('account')}>
+          <span className={'sp-avatar' + (letter ? ' on' : '')}>{letter || <Icon name="person" />}</span>
+          <span className="lrow-m"><span className="lrow-t">{acctCard.title}</span><span className="lrow-s">{acctCard.sub}</span></span>
+          <Icon name="chevronRight" className="lrow-c" />
+        </button>
+      </Section>
+      <Section title={t('Training')}>
+        <Row className="sp-root-row" icon="play" iconTint="var(--green)" title={t('Workout')} accessory="chevron" onClick={() => open('workout')} />
+        <Row className="sp-root-row" icon="speaker" iconTint="var(--pink)" title={t('Timer alerts')} accessory="chevron" onClick={() => open('alerts')} />
+        <Row className="sp-root-row" icon="calendar" iconTint="var(--orange)" title={t('Plan & schedule')} accessory="chevron" onClick={() => open('plan')} />
+        {showReminders && <Row className="sp-root-row" icon="bell" iconTint="var(--red)" title={t('Reminders')} accessory="chevron" onClick={() => open('reminders')} />}
+      </Section>
+      <Section title={t('Set once')}>
+        <Row className="sp-root-row" icon="ruler" iconTint="var(--teal)" title={t('Units & language')} value={S.unit} accessory="chevron" onClick={() => open('units')} />
+        <Row className="sp-root-row" icon="kettlebell" iconTint="var(--indigo)" title={t('Equipment')} accessory="chevron" onClick={() => open('equipment')} />
+        <Row className="sp-root-row" icon="palette" iconTint="var(--purple)" title={t('Look & Home')} accessory="chevron" onClick={() => open('look')} />
+      </Section>
+      {MOBILE && <Section>
+        <Row className="sp-root-row" icon="sparkles" iconTint="var(--acc)" title={t('AI Coach')} accessory="chevron"
+          subtitle={coachLocal?.mode === 'server' ? t('Runs on your openGym server') : coachLocal?.mode === 'byok' ? t('Runs on this phone with your own API key') : t('Off — choose how the Coach should run.')}
+          onClick={() => nav('/coach/setup')} />
+      </Section>}
+      <Section>
+        <Row className="sp-root-row" icon="folder" iconTint="var(--blue)" title={t('Data & backup')} accessory="chevron" onClick={() => open('data')} />
+        <Row className="sp-root-row" icon="info" iconTint="var(--grey)" title={t('About & updates')} value={'v' + __APP_VERSION__} accessory="chevron" onClick={() => open('about')} />
+      </Section>
+    </>}
+
+    {page === 'account' && <>
     {/* ---------- account (demo and mobile builds have nothing to sign in to) ---------- */}
     <Section title={MOBILE ? (user ? t('Your server') : t('Your data')) : DEMO ? t('Demo') : t('Account')}>
       {MOBILE ? (user ? <>
@@ -238,16 +317,9 @@ export default function Settings() {
       </>}
     </Section>
     {!user && !DEMO && !MOBILE && <p className="sect-f" style={{ marginTop: -18, marginBottom: 22 }}>{t('Guest mode — data lives only in this browser.')}</p>}
+    </>}
 
-    {/* ---------- the Coach on a phone: through the paired server, or with the user's own key ---------- */}
-    {MOBILE && <Section title={t('AI Coach')}>
-      <Row icon="sparkles" iconTint="var(--acc)" title={t('AI Coach')} accessory="chevron"
-        subtitle={coachLocal?.mode === 'server' ? t('Runs on your openGym server') : coachLocal?.mode === 'byok' ? t('Runs on this phone with your own API key') : t('Off — choose how the Coach should run.')}
-        onClick={() => nav('/coach/setup')} />
-    </Section>}
-
-    {/* ---------- general ---------- */}
-    <Section title={t('General')} footer={t('Switching the unit offers to convert every stored weight.')}>
+    {page === 'units' && <Section footer={t('Switching the unit offers to convert every stored weight.')}>
       <SelectRow
         icon="globe" iconTint="var(--blue)" title={t('Language')}
         value={S.lang || 'en'} onChange={v => update(s => { s.lang = v })}
@@ -277,6 +349,10 @@ export default function Settings() {
           options={[{ value: 1, label: t('0.5') }, { value: 2, label: t('0.25') }]}
           value={S.wdec === 2 ? 2 : 1} onChange={v => update(s => { s.wdec = v })} />
       </Row>
+    </Section>}
+
+    {page === 'plan' && <>
+    <Section>
       {/* Monday or Sunday — the Plan list, the Home strip, the calendar grid and every
           "this week" total follow it. Stored as a getDay() index (see lib/format.js). */}
       <Row icon="calendar" iconTint="var(--orange)" title={t('Week starts on')}>
@@ -298,9 +374,9 @@ export default function Settings() {
     </Section>
 
     <YearArchive S={S} />
+    </>}
 
-    {/* ---------- during a workout ---------- */}
-    <Section title={t('During a workout')} footer={wakeOK ? t('The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.') : null}>
+    {page === 'workout' && <Section footer={wakeOK ? t('The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.') : null}>
       {/* The quick weigh-in that opens on Start (sheets.jsx startFlow, issue #137); off skips straight
           to the session. Home and Stats still log weight by hand. */}
       <Row icon="heart" iconTint="var(--pink)" title={t('Daily check-in')}
@@ -321,24 +397,11 @@ export default function Settings() {
           value={['list', 'compact'].includes(S.workoutView) ? S.workoutView : 'cards'}
           onChange={v => update(s => { s.workoutView = v })} />
       </Row>
-      {/* The lean workout screen keeps the sets and one "more" button per exercise; each switch
-          brings one of the old always-visible button groups back for people who liked them. */}
-      <Row icon="wrench" iconTint="var(--purple)" title={t('Workout controls')} accessory="chevron"
-        subtitle={t('Everything hidden here stays one tap away: the ⋯ button of an exercise and the number of a set.')}
-        onClick={() => workoutControlsSheet()} />
       <SelectRow icon="timer" iconTint="var(--orange)" title={t('Rest timer')}
         value={S.restSec} onChange={v => update(s => { s.restSec = v })}
         options={[{ value: 0, label: t('Off') }, ...[60, 90, 120, 150, 180].map(v => ({ value: v, label: v + 's' }))]} />
       <Row icon="link" iconTint="var(--orange)" title={t('Resistance bands')}
         subtitle={t('Name, colour, and resistance if you know it.')} accessory="chevron" onClick={openBands} />
-      <SelectRow icon="calendar" iconTint="var(--teal)" title={t('Deload weeks')}
-        subtitle={t('Fewer sets, the same weights. That week does not move your plan.')}
-        value={deloadCycleOf(S).every} onChange={v => update(s => setDeloadEvery(s, Number(v)))}
-        options={[{ value: 0, label: t('Off') }, ...EVERY_CHOICES.filter(n => n).map(n => ({ value: n, label: t('Every {0} weeks', n) }))]} />
-      <Row icon="chartLine" iconTint="var(--blue)" title={t('Suggest a deload')}
-        subtitle={t('When your numbers dip two weeks running, and your check-ins say tired if you log them.')}>
-        <Switch checked={deloadCycleOf(S).auto} onChange={v => update(s => setDeloadAuto(s, v))} />
-      </Row>
       <SelectRow icon="timer" iconTint="var(--orange)" title={t('Forgotten workout')}
         subtitle={t('Asks if you are still training after a quiet spell.')}
         value={forgotten.askMin} onChange={v => setForgotten(writeForgotten({ ...forgotten, askMin: Number(v) }))}
@@ -371,6 +434,23 @@ export default function Settings() {
           value={S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'}
           onChange={v => update(s => { s.gifSize = v })} />
       </Row>
+      {/* Two names for the same judgement, so the column asks in the scale you already think in.
+          The (i) sits before the control — you read it on the way to the choice, not after it. */}
+      <Row icon="target" iconTint="var(--purple)" title={t('Effort per set')}>
+        <button className="helpbtn" aria-label={t('What are RIR and RPE?')} onClick={effortHelpSheet}><Icon name="info" /></button>
+        <Segmented className="seg-inline"
+          options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
+          value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />
+      </Row>
+      {/* Each finished set against the same set last time (upstream #907). On unless switched off. */}
+      <Row icon="arrowUp" iconTint="var(--green)" title={t('Compare sets with last time')}
+        subtitle={t('A small ↑, = or ↓ on each set you finish, in the workout and in History.')}>
+        <Switch aria-label={t('Compare sets with last time')} checked={S.setTrend !== false} onChange={v => update(s => { s.setTrend = v })} />
+      </Row>
+      <Row icon="wrench" iconTint="var(--grey)" title={t('Fine-tuning')} accessory="chevron" onClick={() => open('advanced')} />
+    </Section>}
+
+    {page === 'alerts' && <Section>
       <Row icon="bell" iconTint="var(--pink)" title={t('Sounds')}>
         {/* Turning Sounds on is a tap: unlock the audio context now so a timer that ends before
             the next set check can already sound (iOS, #152). */}
@@ -388,18 +468,21 @@ export default function Settings() {
       <Row icon="sun" iconTint="var(--yellow)" title={t('Flash screen when timer ends')}>
         <Switch checked={!!S.timerFlash} onChange={v => update(s => { s.timerFlash = v })} />
       </Row>
-      {/* Two names for the same judgement, so the column asks in the scale you already think in.
-          The (i) sits before the control — you read it on the way to the choice, not after it. */}
-      <Row icon="target" iconTint="var(--purple)" title={t('Effort per set')}>
-        <button className="helpbtn" aria-label={t('What are RIR and RPE?')} onClick={effortHelpSheet}><Icon name="info" /></button>
-        <Segmented className="seg-inline"
-          options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
-          value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />
-      </Row>
-      {/* Each finished set against the same set last time (upstream #907). On unless switched off. */}
-      <Row icon="arrowUp" iconTint="var(--green)" title={t('Compare sets with last time')}
-        subtitle={t('A small ↑, = or ↓ on each set you finish, in the workout and in History.')}>
-        <Switch aria-label={t('Compare sets with last time')} checked={S.setTrend !== false} onChange={v => update(s => { s.setTrend = v })} />
+    </Section>}
+
+    {page === 'advanced' && <Section>
+      {/* The lean workout screen keeps the sets and one "more" button per exercise; each switch
+          brings one of the old always-visible button groups back for people who liked them. */}
+      <Row icon="wrench" iconTint="var(--purple)" title={t('Workout controls')} accessory="chevron"
+        subtitle={t('Everything hidden here stays one tap away: the ⋯ button of an exercise and the number of a set.')}
+        onClick={() => workoutControlsSheet()} />
+      <SelectRow icon="calendar" iconTint="var(--teal)" title={t('Deload weeks')}
+        subtitle={t('Fewer sets, the same weights. That week does not move your plan.')}
+        value={deloadCycleOf(S).every} onChange={v => update(s => setDeloadEvery(s, Number(v)))}
+        options={[{ value: 0, label: t('Off') }, ...EVERY_CHOICES.filter(n => n).map(n => ({ value: n, label: t('Every {0} weeks', n) }))]} />
+      <Row icon="chartLine" iconTint="var(--blue)" title={t('Suggest a deload')}
+        subtitle={t('When your numbers dip two weeks running, and your check-ins say tired if you log them.')}>
+        <Switch checked={deloadCycleOf(S).auto} onChange={v => update(s => setDeloadAuto(s, v))} />
       </Row>
       <Row icon="history" iconTint="var(--blue)" title={t('Last time from any session')}
         subtitle={t('Any session of this exercise counts, not only the same number of reps.')}>
@@ -409,15 +492,13 @@ export default function Settings() {
         subtitle={t('Rest ends, then 3, 2, 1, and the hold starts. At zero the set logs itself.')}>
         <Switch aria-label={t('Timed holds start by themselves')} checked={S.autoHolds !== false} onChange={v => update(s => { s.autoHolds = v })} />
       </Row>
-    </Section>
+    </Section>}
 
-    {(user || MOBILE) && <NotificationsCard S={S} update={update} toast={toast} />}
+    {page === 'reminders' && <NotificationsCard S={S} update={update} toast={toast} />}
 
-    {/* ---------- equipment ---------- */}
-    <EquipmentCard S={S} update={update} />
+    {page === 'equipment' && <EquipmentCard S={S} update={update} />}
 
-    {/* ---------- appearance ---------- */}
-    <Section title={t('Appearance')} footer={DEMO || MOBILE ? undefined : t('synced with your profile')}>
+    {page === 'look' && <Section title={t('Appearance')} footer={DEMO || MOBILE ? undefined : t('synced with your profile')}>
       <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}>
         <Segmented
           className="seg-inline"
@@ -466,8 +547,9 @@ export default function Settings() {
           ))}
         </div>
       </div>
-    </Section>
+    </Section>}
 
+    {page === 'data' && <>
     {/* ---------- data: fill it, bring things over, back it up, wipe it ---------- */}
     <Section title={t('Data')}>
       <Row icon="sparkles" iconTint="var(--acc)" title={t('Load starter plan')} accessory="chevron" onClick={starterPlanSheet} />
@@ -496,7 +578,9 @@ export default function Settings() {
         title={IS_ANDROID ? t('In Chrome: ⋮ menu → Add to Home screen') : t('In Safari: Share → Add to Home Screen')}
         subtitle={t('to install openGym as a full-screen app.') + ' ' + (user ? t('Your data syncs with your profile — sign in anywhere to see it.') : t('Guest data stays on this device — export a backup now and then!'))} />
     </Section>}
+    </>}
 
+    {page === 'about' && <>
     {/* ---------- updates: the last thing on the page, so keeping openGym current is one tap ----------
         On Android the row is always there — it checks on demand and installs when a release is
         newer (checksum verified, see onUpdateRowClick). On the web the app updates with its
@@ -523,6 +607,7 @@ export default function Settings() {
       <a href="https://github.com/Dizel69/Gym" target="_blank" rel="noopener">source code</a> · exercise data: hasaneyldrm/exercises-dataset (MIT)<br />
       exercise images and animations © <a href="https://gymvisual.com/" target="_blank" rel="noopener">Gym visual</a>
     </div>
+    </>}
   </div>
 }
 
