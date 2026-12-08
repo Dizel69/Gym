@@ -24,6 +24,8 @@ import { isWarmupRow, isDropSet, isRestPauseSet, dropsOf, clustersOf, addDrop, a
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit } from '../lib/active-workout-order.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { setTrendOn, setTrendsFor, historyBefore, trendGlyph, trendLabel } from '../lib/set-trend.js'
+import { entryRecords, liveRecordsOn, recordBaseline } from '../lib/set-records.js'
+import { RecordMark } from '../components/SetRecord.jsx'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { nextAutoHold } from '../lib/auto-hold.js'
 import { editChangesNothing } from '../lib/session-edit.js'
@@ -138,6 +140,12 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
     return tr ? <span className={'settrend ' + (tr.dir > 0 ? 'up' : tr.dir < 0 ? 'down' : 'same')} aria-hidden="true">{trendGlyph(tr)}</span> : null
   }
   const trendSay = (i, label) => (trends?.[i] ? label + ', ' + trendLabel(trends[i], S.unit) : label)
+  // The trophy under a set the moment it is ticked (lib/set-records.js). A saved workout being
+  // corrected keeps its marks in the journal, so they are not drawn twice here.
+  const recBase = mode === 'reps' && !S.active?.editingWorkoutId && liveRecordsOn(S)
+    ? recordBaseline(historyBefore(S, S.active), entry.id)
+    : null
+  const recs = recBase ? entryRecords(entry, recBase) : null
   const standingNote = exNoteFor(S, entry.id)
   // Only worth surfacing while there is still work left: once the exercise is finished, a note
   // telling you what to do in it is behind you, and the block is already long.
@@ -473,6 +481,7 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
             <Check checked={s.done} onChange={() => onToggle(i)} />
           </div>
           )}
+          {recs?.[i]?.length > 0 && <RecordMark kinds={recs[i]} assisted={recBase.assisted} />}
           {(s.note || '').trim() && <button type="button" className="setnote" onClick={() => openSetMenu(s, i)}>{s.note}</button>}
           {/* Drop-sets and rest-pause bursts extend this same row — no long rest, no new set.
               A planned exercise arrives with these already filled in (applyIntensifierPlan);

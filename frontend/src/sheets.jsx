@@ -43,6 +43,8 @@ import { addWeighIn, allReadings, dailyModeOf, readingTime, removeWeighIn, settl
 import { entryTimes } from './lib/exercise-time.js'
 import { isWarmupRow, hasCompletedWork } from './lib/workout-model.js'
 import { setTrendOn, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel } from './lib/set-trend.js'
+import { savedEntryRecords } from './lib/set-records.js'
+import { RecordBadge } from './components/SetRecord.jsx'
 import { nextUnfinishedUnit } from './lib/supersetFlow.js'
 import { swapActiveExercise } from './lib/active-exercise-swap.js'
 import { backupSlotConfig, withBackups } from './lib/routine-backups.js'
@@ -2160,9 +2162,10 @@ function WorkoutDetail({ w, close }) {
   const detailSets = e => {
     const last = trendsOn ? lastTimeBefore(st, live, e) : null
     const trends = last ? setTrendsFor(e, last) : []
+    const recs = savedEntryRecords(st, live, e)
     const shown = (e.sets || []).map((s, j) => [s, j]).filter(([s]) => hasCompletedWork(s))
     if (!shown.length) return t('no sets')
-    const mark = (s, j) => <span className="wd-set">{setLabel(e.id, s, e.target, st.bands)}{trends[j] && <span className={'settrend inline ' + (trends[j].dir > 0 ? 'up' : trends[j].dir < 0 ? 'down' : 'same')} role="img" aria-label={trendLabel(trends[j], st.unit)} title={trendLabel(trends[j], st.unit)}>{trendGlyph(trends[j])}</span>}</span>
+    const mark = (s, j) => <span className="wd-set">{setLabel(e.id, s, e.target, st.bands)}{trends[j] && <span className={'settrend inline ' + (trends[j].dir > 0 ? 'up' : trends[j].dir < 0 ? 'down' : 'same')} role="img" aria-label={trendLabel(trends[j], st.unit)} title={trendLabel(trends[j], st.unit)}>{trendGlyph(trends[j])}</span>}{recs[j]?.length > 0 && <RecordBadge kinds={recs[j]} assisted={isAssisted(e.id)} />}</span>
     if (!shown.some(([s]) => (s.note || '').trim())) {
       return shown.map(([s, j], k) => <span key={j}>{k > 0 && '  ·  '}{mark(s, j)}</span>)
     }

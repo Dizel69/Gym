@@ -616,6 +616,26 @@ describe('session volume on the set bar', () => {
   })
 })
 
+describe('record mark on the set row', () => {
+  const prior = {
+    workouts: [{
+      id: 'old', d: '2026-10-01', start: Date.parse('2026-10-01T10:00:00'),
+      entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }],
+    }],
+  }
+  it('says which record the ticked set just set', async () => {
+    await mount([exercise('0025', [true], { sets: [{ w: 70, r: 5, done: true }, { w: 70, r: 5, done: false }] })], 0, prior)
+    const mark = container.querySelector('.setrec')
+    expect(mark?.textContent).toContain('Record!')
+    expect(mark?.textContent).toContain('Heaviest yet')
+    expect(container.querySelectorAll('.setrec')).toHaveLength(1)
+  })
+  it('stays quiet the first time the exercise is logged', async () => {
+    await mount([exercise('0025', [true])])
+    expect(container.querySelector('.setrec')).toBeNull()
+  })
+})
+
 describe('progression guidance', () => {
   it('labels the visible outcome with the policy that calculated it', async () => {
     await mount([exercise('plain-bench', [false, false, false], {

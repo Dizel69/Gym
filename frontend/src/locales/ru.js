@@ -1872,4 +1872,12 @@ export default {
   '{0} minute': '{0} минута',
   '{0} minutes': '{0} минуты',
   '{0} minutes many': '{0} минут',
+  'Record!': 'Рекорд!',
+  'Heaviest yet': 'Самый тяжёлый',
+  'Least help yet': 'Меньше помощи, чем когда-либо',
+  'Most reps at this weight': 'Больше всего повторов с этим весом',
+  'Most reps with this help': 'Больше всего повторов с такой помощью',
+  'Best e1RM': 'Лучший расчётный 1ПМ',
+  'Biggest set': 'Самый большой подход',
+  'Record: {0}': 'Рекорд: {0}',
 }
