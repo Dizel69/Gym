@@ -602,6 +602,20 @@ describe('Workout discard timer lifecycle', () => {
   })
 })
 
+describe('session volume on the set bar', () => {
+  it('shows the session kilograms at the end of the set bar', async () => {
+    await mount([exercise('0025', [true, false])])
+    expect(container.querySelector('[data-session-volume]').textContent).toBe('300 kg')
+    expect(container.textContent).toContain('1/2')
+  })
+
+  it('leaves the bar alone when the session has nothing to weigh', async () => {
+    await mount([exercise('0652', [true], { target: { mode: 'reps', reps: 5, weight: 0, bodyweight: true }, sets: [{ w: 0, r: 5, done: true }] })], 0, { bodyweight: [], volumeBodyweight: false })
+    expect(container.querySelector('[data-session-volume]')).toBeNull()
+    expect(container.querySelector('.wprog')).toBeTruthy()
+  })
+})
+
 describe('progression guidance', () => {
   it('labels the visible outcome with the policy that calculated it', async () => {
     await mount([exercise('plain-bench', [false, false, false], {
