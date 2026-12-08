@@ -6,6 +6,7 @@ import { t } from '../lib/i18n.js'
 import { armRestPush, deviceId } from '../lib/push.js'
 import { MOBILE, cancelRestNotification, scheduleRestNotification } from '../lib/mobile.js'
 import { useStore } from './useStore.js'
+import { cues, bindCueState } from '../lib/spoken-cues.js'
 
 // Fire-and-forget: lets the server push a "rest over" alert if this tab gets suspended
 // before the local timer completes. No-ops for guests / offline. The device id keeps the
@@ -115,6 +116,7 @@ export const useUI = create((set, get) => ({
     set({ timer: { left: sec, total: sec, endsAt, forIdx } })
     pushRestTimer(sec)
     scheduleRestNotification(endsAt)
+    cues.restStarted(forIdx)
     timerTick = () => {
       const tm = get().timer
       if (!tm) return
@@ -127,6 +129,7 @@ export const useUI = create((set, get) => ({
         if (seenLive) {
           beep(snd, 880, 0.15); beep(snd, 880, 0.15, 0.25); beep(snd, 1320, 0.4, 0.5)
           vibrate([200, 100, 200]); get().flashTimer()
+          cues.restOver()
         }
         const cb = restDone
         // Hidden: the native alert is what reaches another app. Cancelling it here
@@ -143,6 +146,7 @@ export const useUI = create((set, get) => ({
         return
       }
       if (left <= 5) beep(snd, 660, 0.1)
+      if (seenLive) cues.restLeft(left, tm.total)
       set({ timer: { ...tm, left } })
     }
     timerInt = setInterval(timerTick, 1000)
@@ -192,6 +196,7 @@ export const useUI = create((set, get) => ({
     set({ countIn: { left: total, total, endsAt, label: label || '' } })
     const snd0 = useStore.getState().S.sound
     beep(snd0, 660, 0.1)
+    if (typeof document === 'undefined' || !document.hidden) cues.count(total)
     countTick = () => {
       const c = get().countIn
       if (!c) return
@@ -200,11 +205,13 @@ export const useUI = create((set, get) => ({
       const snd = useStore.getState().S.sound
       if (left <= 0) {
         const go = countGo
+        if (typeof document === 'undefined' || !document.hidden) cues.go()
         get().stopCountIn()
         if (go) go()
         return
       }
       beep(snd, 660, 0.1)
+      if (typeof document === 'undefined' || !document.hidden) cues.count(left)
       set({ countIn: { ...c, left } })
     }
     countInt = setInterval(countTick, 200)
@@ -255,7 +262,10 @@ export const useUI = create((set, get) => ({
         if (done) done(wk.total)
         return
       }
-      if (left <= 3) beep(snd, 660, 0.1)
+      if (left <= 3) {
+        beep(snd, 660, 0.1)
+        if (seenLive && left >= 1) cues.count(left)
+      }
       set({ work: { ...wk, left } })
     }
     workInt = setInterval(workTick, 1000)
@@ -279,3 +289,6 @@ export const useUI = create((set, get) => ({
     set({ work: null })
   }
 }))
+
+// Spoken cues read whether they are on, and the running workout, from the store.
+bindCueState(() => useStore.getState()?.S)

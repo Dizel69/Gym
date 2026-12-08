@@ -7,6 +7,8 @@ import { useUI } from '../store/useUI.js'
 import { ACCENTS, todayISO, localTZ, weekStartOf, MONDAY, SUNDAY } from '../lib/format.js'
 import { effortOf } from '../lib/history.js'
 import { unlock, playOnSilentSupported } from '../lib/sound.js'
+import { speak, speechSupported, voiceOpts } from '../lib/speech.js'
+import { sampleCue } from '../lib/spoken-cues.js'
 import { api, webauthnOK, passkeyLogin, passkeyRegister, IS_ANDROID } from '../lib/api.js'
 import { pushSupported, enablePush, disablePush, sendTestPush, syncPushSubscription } from '../lib/push.js'
 import { wakeLockSupported } from '../lib/wakelock.js'
@@ -467,6 +469,13 @@ export default function Settings() {
       )}
       <Row icon="sun" iconTint="var(--yellow)" title={t('Flash screen when timer ends')}>
         <Switch checked={!!S.timerFlash} onChange={v => update(s => { s.timerFlash = v })} />
+      </Row>
+      <Row icon="chat" iconTint="var(--teal)" title={t('Spoken cues')}
+        subtitle={speechSupported()
+          ? t('The timer says the next set, ten seconds left, and when the rest is over.')
+          : t('This device has no voice to use.')}>
+        <Switch checked={S.spokenCues === true} disabled={!speechSupported()}
+          onChange={v => { update(s => { s.spokenCues = v }); if (v) speak(sampleCue(S.unit), { ...voiceOpts(S), queue: false }) }} />
       </Row>
     </Section>}
 
