@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LiveCardPlugin.class);
         registerPlugin(HeartRatePlugin.class);
         registerPlugin(SpeechPlugin.class);
+        registerPlugin(AppIconPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

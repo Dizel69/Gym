@@ -8,6 +8,7 @@ import { fmtDate, fmtNum, fmtVol } from '../lib/format.js'
 import { EXIDX } from '../lib/exercises.js'
 import { yearReview, reviewYears, homeReviewYear, monthKey, monthStats, monthsWithWorkouts, shiftMonth } from '../lib/year-review.js'
 import { shareWorkoutCard } from '../lib/workout-card.js'
+import { isOn } from '../lib/modules.js'
 import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 
@@ -432,7 +433,7 @@ export function MonthStatsCard() {
       <div><span className="dim">{t('Lifted')}</span><b>{liftedText(stat)}</b></div>
     </div> : <div className="muted small" style={{ marginTop: 10 }}>{t('No workouts this month.')}</div>}
     {compare && <div className="muted small" style={{ marginTop: 8 }}>{compare}</div>}
-    {stat.workouts > 0 && <div className="month-play">
+    {stat.workouts > 0 && isOn(S, 'motivation') && <div className="month-play">
       <Button size="sm" icon="sparkles" onClick={() => monthReviewSheet(ym)}>{t('Play your month')}</Button>
     </div>}
   </div>

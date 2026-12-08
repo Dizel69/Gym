@@ -17,6 +17,9 @@ import { DEMO, REPO } from '../lib/demo.js'
 import { MOBILE, isAndroid, shareExport, syncReminder } from '../lib/mobile.js'
 import { checkForUpdate, downloadAndInstall, fetchReleaseText, RELEASES_PAGE } from '../lib/update.js'
 import { startTour, TUTORIALS, TUTORIAL_COPY } from '../lib/tour.js'
+import { isOn, MODULES, GROUPS, PRESETS, PRESET, presetOf, applyPreset, setModule } from '../lib/modules.js'
+import { offeredIcons } from '../lib/app-icon-variants.js'
+import { appIconState, setAppIcon } from '../lib/app-icon.js'
 import { forgetCoach } from '../lib/coach-api.js'
 import { ConnectSheet } from './MobileOnboarding.jsx'
 import { starterPlanSheet, confirmSheet, importFromApp, importFromHevy, equipmentProfileSheet, menuSheet, askAddDeviceData } from '../sheets.jsx'
@@ -32,7 +35,7 @@ import StreakIconPicker from '../components/StreakIconPicker.jsx'
 import StreakFlame from '../components/StreakFlame.jsx'
 
 // The settings root (upstream's grouped pages, adapted). Same switches as the one long
-// list; each row opens a page. Watches, modules, integrations and extra languages stay out.
+// list; each row opens a page. Watches, integrations and extra languages stay out.
 const PAGES = {
   workout: { title: 'Workout', icon: 'play', tint: 'var(--green)' },
   alerts: { title: 'Timer alerts', icon: 'speaker', tint: 'var(--pink)' },
@@ -41,6 +44,7 @@ const PAGES = {
   units: { title: 'Units & language', icon: 'ruler', tint: 'var(--teal)' },
   equipment: { title: 'Equipment', icon: 'kettlebell', tint: 'var(--indigo)' },
   look: { title: 'Look & Home', icon: 'palette', tint: 'var(--purple)' },
+  modules: { title: 'Modules', icon: 'sparkles', tint: 'var(--acc)' },
   data: { title: 'Data & backup', icon: 'folder', tint: 'var(--blue)' },
   about: { title: 'About & updates', icon: 'info', tint: 'var(--grey)' },
   account: { title: 'Account', icon: 'personCircle', tint: 'var(--grey)' },
@@ -49,7 +53,7 @@ const PAGES = {
 
 function YearArchive({ S }) {
   const years = reviewYears(S)
-  if (!years.length) return null
+  if (!isOn(S, 'motivation') || !years.length) return null
   return <Section title={t('Your year')} footer={t('Worked out from your log, so a past year stays open any month.')}>
     {years.map(year => {
       const review = yearReview(S, year)
@@ -61,6 +65,59 @@ function YearArchive({ S }) {
         accessory="chevron" onClick={() => yearReviewSheet(year)} />
     })}
   </Section>
+}
+
+function ModulesPage({ S, update }) {
+  const which = presetOf(S)
+  return <>
+    <Section footer={t('Switching an area off only hides it. Nothing is deleted, and it all comes back when you switch it on.')}>
+      <div className="chips" style={{ margin: '4px 0 8px' }}>
+        {PRESETS.map(p => (
+          <button key={p.id} type="button" className={'chip' + (which === p.id ? ' on' : '')} onClick={() => update(s => applyPreset(s, p.id))}>{t(p.title)}</button>
+        ))}
+      </div>
+      <div className="small dim">{which === 'custom' ? t('Custom') : t(PRESET[which].desc)}</div>
+    </Section>
+    {GROUPS.map(g => (
+      <Section key={g.id} title={t(g.title)}>
+        {MODULES.filter(m => m.group === g.id).map(m => (
+          <Row key={m.id} icon={m.icon} iconTint={m.tint} title={t(m.title)} subtitle={t(m.desc)}>
+            <Switch checked={isOn(S, m.id)} onChange={v => update(s => setModule(s, m.id, v))} />
+          </Row>
+        ))}
+      </Section>
+    ))}
+  </>
+}
+
+function AppIconPicker({ toast }) {
+  const [cur, setCur] = useState(null)
+  const [phone, setPhone] = useState(false)
+  useEffect(() => {
+    let gone = false
+    appIconState().then(s => { if (gone || !s) return; setPhone(true); setCur(s.name) })
+    return () => { gone = true }
+  }, [])
+  const pick = async id => {
+    if (!phone) { toast(t('The icon changes on the Android app, once you leave it.')); return }
+    try {
+      const r = await setAppIcon(id)
+      setCur(r.name)
+      if (r.later) toast(t('The new icon shows up once you leave the app.'))
+    } catch { toast(t('Could not change the icon.')) }
+  }
+  return <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10, paddingTop: 13, paddingBottom: 14 }}>
+    <span className="lrow-t">{t('App icon')}</span>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      {offeredIcons(new Date(), cur).map(v => (
+        <button key={v.id} type="button" aria-label={t(v.name)} onClick={() => pick(v.id)}
+          style={{ width: 44, height: 44, borderRadius: 12, background: v.bg, color: v.fg, fontWeight: 700, border: cur === v.id ? '2px solid var(--acc)' : '2px solid var(--sep)' }}>
+          {t(v.name).slice(0, 1)}
+        </button>
+      ))}
+    </div>
+    <span className="small dim">{t('The home screen of the Android app. It changes after you leave the app.')}</span>
+  </div>
 }
 
 export default function Settings() {
@@ -275,6 +332,8 @@ export default function Settings() {
         <Row className="sp-root-row" data-tour="settings-units" icon="ruler" iconTint="var(--teal)" title={t('Units & language')} value={S.unit} accessory="chevron" onClick={() => open('units')} />
         <Row className="sp-root-row" icon="kettlebell" iconTint="var(--indigo)" title={t('Equipment')} accessory="chevron" onClick={() => open('equipment')} />
         <Row className="sp-root-row" data-tour="settings-look" icon="palette" iconTint="var(--purple)" title={t('Look & Home')} accessory="chevron" onClick={() => open('look')} />
+        <Row className="sp-root-row" icon="sparkles" iconTint="var(--acc)" title={t('Modules')}
+          subtitle={t('Turn whole areas of the app on or off.')} accessory="chevron" onClick={() => open('modules')} />
       </Section>
       {MOBILE && <Section>
         <Row className="sp-root-row" icon="sparkles" iconTint="var(--acc)" title={t('AI Coach')} accessory="chevron"
@@ -372,7 +431,7 @@ export default function Settings() {
       {/* Membership QR codes on Home (views/CheckIn.jsx); off = no Home card, no route. */}
       <Row icon="qr" iconTint="var(--blue)" title={t('Gym check-in')}
         subtitle={t('Show a card on Home with your membership QR codes.')}>
-        <Switch checked={S.checkIn !== false} onChange={v => update(s => { s.checkIn = v })} />
+        <Switch checked={isOn(S, 'checkin')} onChange={v => update(s => setModule(s, 'checkin', v))} />
       </Row>
     </Section>
 
@@ -386,10 +445,10 @@ export default function Settings() {
         subtitle={t('Before a workout: sleep, energy, soreness and stress. Weights stay put unless you choose a lighter day.')}>
         <Switch checked={S.dailyForm === true} onChange={v => update(s => { s.dailyForm = v })} />
       </Row>
-      <Row icon="scale" iconTint="var(--green)" title={t('Weigh in before workouts')}
+      {isOn(S, 'body') && <Row icon="scale" iconTint="var(--green)" title={t('Weigh in before workouts')}
         subtitle={t('Asks for your body weight when a workout starts. Off starts the session straight away.')}>
         <Switch checked={S.weighIn !== false} onChange={v => update(s => { s.weighIn = v })} />
-      </Row>
+      </Row>}
       {/* One exercise at a time (cards with Prev/Next), the whole session stacked as a
           scrollable list, or that list stripped to just names and set rows (compact).
           Legacy/unknown values read as cards. The running session can override this from
@@ -439,12 +498,12 @@ export default function Settings() {
       </Row>
       {/* Two names for the same judgement, so the column asks in the scale you already think in.
           The (i) sits before the control — you read it on the way to the choice, not after it. */}
-      <Row icon="target" iconTint="var(--purple)" title={t('Effort per set')}>
+      {isOn(S, 'effort') && <Row icon="target" iconTint="var(--purple)" title={t('Effort per set')}>
         <button className="helpbtn" aria-label={t('What are RIR and RPE?')} onClick={effortHelpSheet}><Icon name="info" /></button>
         <Segmented className="seg-inline"
           options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
           value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />
-      </Row>
+      </Row>}
       {/* Each finished set against the same set last time (upstream #907). On unless switched off. */}
       <Row icon="arrowUp" iconTint="var(--green)" title={t('Compare sets with last time')}
         subtitle={t('A small ↑, = or ↓ on each set you finish, in the workout and in History.')}>
@@ -530,7 +589,7 @@ export default function Settings() {
           onChange={v => update(s => { s.body = v })}
         />
       </Row>
-      <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10, paddingTop: 13, paddingBottom: 14 }}>
+      {isOn(S, 'seasonal') && <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10, paddingTop: 13, paddingBottom: 14 }}>
         <span className="lrow-t">{t('Decorations')}</span>
         <Segmented
           options={[
@@ -542,12 +601,13 @@ export default function Settings() {
           onChange={v => update(s => { s.holidayMode = v })}
         />
         <span className="small dim">{t('By the calendar, the nearest one, or none. A workout is unchanged.')}</span>
-      </div>
-      <Row icon="flame" iconTint="var(--orange)" title={t('Streak flame')}
+      </div>}
+      {isOn(S, 'motivation') && <Row icon="flame" iconTint="var(--orange)" title={t('Streak flame')}
         subtitle={t('The picture on the streak, and the color around it.')}
         accessory="chevron" onClick={() => useUI.getState().openSheet(() => <StreakIconPicker />)}>
         <StreakFlame />
-      </Row>
+      </Row>}
+      <AppIconPicker toast={toast} />
       <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12, paddingTop: 13, paddingBottom: 14 }}>
         <span className="lrow-t">{t('Accent color')}</span>
         <div className="swatches">
@@ -558,6 +618,8 @@ export default function Settings() {
         </div>
       </div>
     </Section>}
+
+    {page === 'modules' && <ModulesPage S={S} update={update} />}
 
     {page === 'data' && <>
     {/* ---------- data: fill it, bring things over, back it up, wipe it ---------- */}

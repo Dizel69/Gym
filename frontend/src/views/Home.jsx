@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutineIds, streakWeeks, lastBW, setsDoneActive } from '../lib/history.js'
+import { isOn } from '../lib/modules.js'
 import { fmtNum, fmtDate, todayISO, isoOf, weekKey, weekStartOf, weekDayOffset, DAYS } from '../lib/format.js'
 import { cycleOn, cycleSlot } from '../lib/week-cycle.js'
 import { t, dateLocale } from '../lib/i18n.js'
@@ -158,13 +159,13 @@ export default function Home() {
       <TodaySuggestion S={S} />
     </div>
 
-    <MonthGoals S={S} />
+    {isOn(S, 'motivation') && <MonthGoals S={S} />}
 
-    <YearHomeCard />
+    {isOn(S, 'motivation') && <YearHomeCard />}
 
     {/* Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
         arrival at the gym; folds away per user via the "Gym check-in" switch in Settings. */}
-    {S.checkIn !== false && (
+    {isOn(S, 'checkin') && (
       <div className="card tappable" style={{ cursor: 'pointer' }} {...tappable(() => nav('/checkin'))}>
         <div className="row between">
           <div className="row" style={{ gap: 9 }}>
@@ -191,7 +192,7 @@ export default function Home() {
       </div>
     )}
 
-    <div className="card">
+    {isOn(S, 'body') && <div className="card">
       <div className="row between bw-head" style={{ marginBottom: 6 }}>
         <h2 style={{ margin: 0 }}>{t('Body weight')}</h2>
         <div className="row" style={{ gap: 8 }}>
@@ -222,11 +223,11 @@ export default function Home() {
       </> : <div className="muted small">{S.weighIn === false
         ? t('No entries yet — log your weight to start the curve.')
         : t("No entries yet — log your weight to start the curve. It's also asked before every workout.")}</div>}
-    </div>
+    </div>}
 
-    <WaistCard S={S} />
+    {isOn(S, 'body') && <WaistCard S={S} />}
 
-    <div className="card tappable" style={{ cursor: 'pointer' }} {...tappable(() => calendarSheet())}>
+    {isOn(S, 'motivation') && <div className="card tappable" style={{ cursor: 'pointer' }} {...tappable(() => calendarSheet())}>
       <div className="row between">
         <div>
           <div className="row" style={{ gap: 7, fontSize: 22, fontWeight: 600, letterSpacing: '-.021em' }}>
@@ -240,7 +241,7 @@ export default function Home() {
         </div>
         <Icon name="calendar" className="chev" style={{ fontSize: 20 }} />
       </div>
-    </div>
+    </div>}
 
     {S.homeMuscleSets === true && <WeeklySetsHomeLine S={S} onOpen={() => nav('/stats')} />}
   </div>

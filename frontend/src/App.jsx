@@ -28,6 +28,7 @@ import { tintCss } from './lib/streak-icons.js'
 import { pageMotion } from './lib/page-motion.js'
 import { useTourOffer } from './lib/tour-offer.js'
 import Tour from './components/Tour.jsx'
+import { isOn } from './lib/modules.js'
 import Login from './views/Login.jsx'
 import MobileOnboarding from './views/MobileOnboarding.jsx'
 import Home from './views/Home.jsx'
@@ -164,18 +165,18 @@ function Shell() {
               <Route path="/home" element={<Home />} />
               {/* Gym check-in — switched off in Settings, the route falls through to the
                   catch-all redirect below. */}
-              {S.checkIn !== false && <Route path="/checkin" element={<CheckIn />} />}
+              {isOn(S, 'checkin') && <Route path="/checkin" element={<CheckIn />} />}
               <Route path="/plan" element={<Plan />} />
               <Route path="/plan/r/:id" element={<RoutineEdit />} />
               <Route path="/workout" element={<Workout />} />
               <Route path="/stats" element={<Stats />} />
-              <Route path="/measurements" element={<Measurements />} />
+              {isOn(S, 'body') && <Route path="/measurements" element={<Measurements />} />}
               <Route path="/history" element={<History />} />
               <Route path="/library" element={<Library />} />
               <Route path="/muscles" element={<Muscles />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/settings/:page" element={<Settings />} />
-              <Route path="/photos" element={<Photos />} />
+              {isOn(S, 'body') && <Route path="/photos" element={<Photos />} />}
               {/* The Coach screens gate themselves on the instance config; the routes exist
                   unconditionally so a deep link from a notification lands somewhere sane
                   rather than on the catch-all. */}

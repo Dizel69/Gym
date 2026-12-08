@@ -147,6 +147,12 @@ function mergeExWeights(n = {}, o = {}) {
 // One answer per day. A day written on both sides keeps the later stamp, and a day that
 // only one side has is kept. The check-in is not a setting, so the newer document must
 // not drop the other device's mornings.
+function mergeModules(newer, older) {
+  const map = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
+  const out = { ...map(older) }
+  for (const [k, v] of Object.entries(map(newer))) if (typeof v === 'boolean') out[k] = v
+  return out
+}
 function mergeDayForm(newer, older) {
   const map = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : null)
   const a = map(newer)
@@ -198,6 +204,8 @@ export function mergeStates(a, b, { prefer } = {}) {
   if (list(n.favEx).length || list(o.favEx).length) out.favEx = [...new Set([...list(n.favEx), ...list(o.favEx)])]
   out.exWeights = clone(mergeExWeights(n.exWeights, o.exWeights))
   if (n.dayForm || o.dayForm) out.dayForm = clone(mergeDayForm(n.dayForm, o.dayForm))
+  // Each module is its own choice: Body off on the phone and themes off on the laptop both hold.
+  if (n.modules || o.modules) out.modules = mergeModules(n.modules, o.modules)
   for (const f of ['exNotes', 'barWeights']) {
     if (n[f] || o[f]) out[f] = clone({ ...(o[f] || {}), ...(n[f] || {}) })
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { workoutCardModel } from './workout-card.js'
+import { workoutCardModel, sharePrefs, shownElements, SHARE_TEMPLATES } from './workout-card.js'
 
 const workout = {
   name: 'жим',
@@ -36,5 +36,15 @@ describe('workout card', () => {
   it('keeps a warm-up when that is all the exercise has', () => {
     const card = workoutCardModel({ name: 'pull', entries: workout.entries.slice(1) }, 'kg')
     expect(card.rows[0].sets).toBe('20×10')
+  })
+
+  it('starts as the classic card with every part on, and a switch drops that part', () => {
+    expect(sharePrefs({}).template).toBe('classic')
+    expect(shownElements([]).title).toBe(true)
+    expect(shownElements(['logo']).logo).toBe(false)
+    expect(SHARE_TEMPLATES).toEqual(['classic', 'photo', 'lifts', 'sticker'])
+    const card = workoutCardModel(workout, 'kg')
+    expect(card.volume).toContain('kg')
+    expect(card.setCount).toBe(3)
   })
 })

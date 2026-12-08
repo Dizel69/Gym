@@ -7,6 +7,7 @@ import { effectiveRoutines } from './history.js'
 import { deriveSessionName } from './session-merge.js'
 import { todayISO, isoOf, fmtNum, weekKey, weekStartOf, ACCENTS } from './format.js'
 import { getLang, t } from './i18n.js'
+import { isOn } from './modules.js'
 
 export const WIDGET_DAYS = 14
 const WRITE_DEBOUNCE_MS = 800
@@ -41,6 +42,7 @@ function weighIns(S) {
 }
 
 function weightOf(S) {
+  if (!isOn(S, 'body')) return { dir: 'empty', unit: S?.unit === 'lb' ? 'lb' : 'kg', trend: [], value: '—', caption: '', now: '' }
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
   const rows = weighIns(S)
   const last = rows[rows.length - 1]
@@ -100,7 +102,7 @@ export function buildWidgetSnapshot(S, { today = todayISO() } = {}) {
     accent,
     theme: st.theme === 'light' || st.theme === 'system' ? st.theme : 'dark',
     weekStart: ws,
-    weeks,
+    weeks: isOn(st, 'motivation') ? weeks : [],
     days,
     weight: weightOf(st),
     words: {

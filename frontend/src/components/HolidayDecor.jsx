@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, getLang, dateLocale } from '../lib/i18n.js'
+import { isOn } from '../lib/modules.js'
 import {
   activeHoliday, adventDays, dayLength, dayLengthChange, daysToNewYear, doorState,
   isoOfDate, previewDate, winterSolsticeIso,
@@ -21,7 +22,7 @@ export function setPreviewDay(iso) {
 }
 
 export function useHoliday() {
-  const mode = useStore(s => s.S.holidayMode)
+  const S = useStore(s => s.S)
   const [, setTick] = useState(0)
   useEffect(() => {
     const fn = () => setTick(n => n + 1)
@@ -32,8 +33,8 @@ export function useHoliday() {
       window.removeEventListener('popstate', fn)
     }
   }, [])
-  const preview = previewDate()
-  const theme = activeHoliday(new Date(), mode || 'auto')
+  const preview = isOn(S, 'seasonal') && previewDate()
+  const theme = isOn(S, 'seasonal') ? activeHoliday(new Date(), S.holidayMode || 'auto') : null
   return { theme, preview }
 }
 

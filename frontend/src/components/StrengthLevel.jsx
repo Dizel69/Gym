@@ -7,6 +7,7 @@ import { t, dateLocale, exerciseNameFor } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { EXIDX } from '../lib/exercises.js'
 import { strengthLevel, strengthLevels, levelWeights, liftOf, LEVELS, LEVEL_NAME } from '../lib/strength-level.js'
+import { isOn } from '../lib/modules.js'
 import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 
@@ -32,7 +33,7 @@ function NextLine({ lv, unit }) {
 /** Exercise details. Nothing when this movement has no standard, no estimate or no weigh-in. */
 export function StrengthLevelBlock({ exId }) {
   const S = useStore(s => s.S)
-  if (!liftOf(exId)) return null
+  if (!isOn(S, 'strength') || !liftOf(exId)) return null
   const lv = strengthLevel(S, exId)
   if (!lv) return null
   return <div className="slevel" data-strength-level>
@@ -75,7 +76,7 @@ function StrengthScale({ S }) {
 export function StrengthLevelsCard({ S, onOpen }) {
   const [all, setAll] = useState(false)
   const rows = strengthLevels(S)
-  if (!rows.length) return null
+  if (!isOn(S, 'strength') || !rows.length) return null
   const shown = all ? rows : rows.slice(0, LEVEL_ROWS)
   const openTable = () => useUI.getState().openSheet(() => <StrengthScale S={S} />)
   return <div className="card" data-strength-levels>

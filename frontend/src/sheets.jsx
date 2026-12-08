@@ -5,7 +5,7 @@ import { EXDB, EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, categor
 import { mergeExercise, undoMerge, mergePreview, mergeBlocked } from './lib/exercise-merge.js'
 import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile } from './lib/equipment.js'
 import { fmtDate, fmtNum, capWords, fmtVol, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, DAYN, DAYS, weekOrder, weekStartOf, weekDayOffset, MONTHS_LONG, ACCENTS } from './lib/format.js'
-import { lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, workoutVolume, sessionVolume, bodyweightFor, countsBodyweight, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX } from './lib/history.js'
+import { lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, workoutVolume, sessionVolume, bodyweightFor, countsBodyweight, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX, streakWeeks } from './lib/history.js'
 import { usesBar, barWeightFor, defaultBarWeight, hasBarOverride, isNoBar } from './lib/bar.js'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.js'
 import { beep, vibrate } from './lib/sound.js'
@@ -25,7 +25,8 @@ import { parseImport, mergeImport } from './lib/import-csv.js'
 import { importHevyData, HevyApiError, HEVY_DEV_SETTINGS, mergeHevyRoutines } from './lib/import-hevy.js'
 import { buildPlanBundle, parsePlan, mergePlan, printPlan, planPrintHTML } from './lib/plan-share.js'
 import { stampRoutine } from './lib/sync-merge.js'
-import { workoutCardModel, paintWorkoutCard, shareWorkoutCard } from './lib/workout-card.js'
+import { workoutCardModel, paintWorkoutCard, shareWorkoutCard, sharePrefs, SHARE_TEMPLATES, SHARE_ELEMENTS } from './lib/workout-card.js'
+import { isOn } from './lib/modules.js'
 import { scheduleFor } from './lib/week-cycle.js'
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP } from './lib/onerm.js'
 import { StrengthLevelBlock } from './components/StrengthLevel.jsx'
@@ -2003,14 +2004,28 @@ function DayAddRoutine({ day, field = 'week', close }) {
 export const dayAddRoutineSheet = (day, field = 'week') => ui().openSheet(close => <DayAddRoutine day={day} field={field} close={close} />)
 
 /* ============================ workout detail ============================ */
+const CARD_PART = {
+  title: 'Title', date: 'Date', duration: 'Duration', volume: 'Volume', sets: 'Sets',
+  prs: 'Records', exercises: 'Exercises', streak: 'Streak', logo: 'Logo',
+}
+const CARD_LOOK = { classic: 'Classic', photo: 'Photo', lifts: 'Best lifts', sticker: 'Sticker' }
+
 function WorkoutCardPreview({ w }) {
   const canvasRef = useRef(null)
-  const unit = useStore(s => s.S.unit)
-  const model = useMemo(() => workoutCardModel(w, unit), [w, unit])
+  const [photo, setPhoto] = useState(null)
+  const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
+  const prefs = sharePrefs(S)
+  const model = useMemo(() => ({
+    ...workoutCardModel(w, S.unit),
+    template: prefs.template,
+    show: prefs.show,
+    streak: streakWeeks(S),
+  }), [w, S, prefs.template, prefs.show])
   useEffect(() => {
     const canvas = canvasRef.current
-    if (canvas) paintWorkoutCard(canvas, model)
-  }, [model])
+    if (canvas) paintWorkoutCard(canvas, model, { photo: prefs.template === 'photo' ? photo : null })
+  }, [model, photo, prefs.template])
   const send = async () => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -2019,9 +2034,38 @@ function WorkoutCardPreview({ w }) {
       if (how === 'saved') toast(t('Workout card saved'))
     } catch (e) { /* the share sheet was dismissed */ }
   }
+  const pick = template => update(s => { s.shareCard = { ...(s.shareCard || {}), template } })
+  const toggle = (id, on) => update(s => {
+    const hidden = new Set(s.shareCard?.hidden || [])
+    if (on) hidden.delete(id); else hidden.add(id)
+    s.shareCard = { ...(s.shareCard || {}), hidden: [...hidden] }
+  })
+  const onPhoto = e => {
+    const file = e.target.files && e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    const img = new Image()
+    img.onload = () => setPhoto(img)
+    img.src = URL.createObjectURL(file)
+  }
   return <>
     <h3>{t('Workout card')}</h3>
+    <div className="chips" style={{ marginBottom: 10 }}>
+      {SHARE_TEMPLATES.map(id => (
+        <button key={id} type="button" className={'chip' + (prefs.template === id ? ' on' : '')} onClick={() => pick(id)}>{t(CARD_LOOK[id])}</button>
+      ))}
+    </div>
     <canvas ref={canvasRef} style={{ width: '100%', height: 'auto', borderRadius: 16, background: '#121418' }} />
+    {prefs.template === 'photo' && <div style={{ marginTop: 10 }}>
+      <Button icon="image" onClick={() => document.getElementById('share-photo').click()}>{photo ? t('Change photo') : t('Choose a photo')}</Button>
+      <input id="share-photo" type="file" accept="image/*" style={{ display: 'none' }} onChange={onPhoto} />
+    </div>}
+    <div style={{ height: 8 }} />
+    {SHARE_ELEMENTS.map(id => (
+      <Row key={id} title={t(CARD_PART[id])}>
+        <Switch checked={prefs.show[id] !== false} onChange={v => toggle(id, v)} />
+      </Row>
+    ))}
     <div style={{ height: 14 }} />
     <Button variant="primary" icon="upload" onClick={send}>{t('Send')}</Button>
   </>
@@ -2049,7 +2093,7 @@ export function repeatWorkout(w, close) {
     if (skipped) toast(t('{0} no longer exist and were left out.', skipped))
   }
   if (close) close()
-  if (st.weighIn === false) { go(null); return }
+  if (st.weighIn === false || !isOn(st, 'body')) { go(null); return }
   bwSheet({ required: true, onDone: go })
 }
 
@@ -2313,7 +2357,7 @@ export function startFlow(routineIds, opts = {}) {
   if (!opts.checked && checkinMode(S(), todayISO())) { dailyCheckinSheet(routineIds, opts); return }
   // The weigh-in is a setting (Settings → During a workout, issue #137): off goes straight
   // into the session with no body weight on it, same as "Start without weighing in".
-  if (S().weighIn === false) { beginWorkout(routineIds, null, opts); return }
+  if (S().weighIn === false || !isOn(S(), 'body')) { beginWorkout(routineIds, null, opts); return }
   bwSheet({ required: true, onDone: bw => beginWorkout(routineIds, bw, opts) })
 }
 function dailyCheckinSheet(routineIds, opts) {
