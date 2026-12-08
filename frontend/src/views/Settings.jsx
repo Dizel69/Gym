@@ -16,6 +16,7 @@ import { t, LANGS, INSTR_LANGS, dateLocale } from '../lib/i18n.js'
 import { DEMO, REPO } from '../lib/demo.js'
 import { MOBILE, isAndroid, shareExport, syncReminder } from '../lib/mobile.js'
 import { checkForUpdate, downloadAndInstall, fetchReleaseText, RELEASES_PAGE } from '../lib/update.js'
+import { startTour, TUTORIALS, TUTORIAL_COPY } from '../lib/tour.js'
 import { forgetCoach } from '../lib/coach-api.js'
 import { ConnectSheet } from './MobileOnboarding.jsx'
 import { starterPlanSheet, confirmSheet, importFromApp, importFromHevy, equipmentProfileSheet, menuSheet, askAddDeviceData } from '../sheets.jsx'
@@ -243,7 +244,7 @@ export default function Settings() {
   return <div className="narrow">
     {page ? (
       <div className="sp-nav">
-        <button className="sp-back" onClick={back}>
+        <button className="sp-back" data-tour="sp-back" onClick={back}>
           <Icon name="chevronLeft" /><span>{parent ? t(PAGES[parent].title) : t('Settings')}</span>
         </button>
         <h1 className="sp-title">{t(PAGES[page].title)}</h1>
@@ -258,7 +259,7 @@ export default function Settings() {
     {!page && <>
       <h1 className="sp-root-title">{t('Settings')}</h1>
       <Section>
-        <button type="button" className="lrow tap sp-acct" onClick={() => open('account')}>
+        <button type="button" className="lrow tap sp-acct" data-tour="settings-account" onClick={() => open('account')}>
           <span className={'sp-avatar' + (letter ? ' on' : '')}>{letter || <Icon name="person" />}</span>
           <span className="lrow-m"><span className="lrow-t">{acctCard.title}</span><span className="lrow-s">{acctCard.sub}</span></span>
           <Icon name="chevronRight" className="lrow-c" />
@@ -271,9 +272,9 @@ export default function Settings() {
         {showReminders && <Row className="sp-root-row" icon="bell" iconTint="var(--red)" title={t('Reminders')} accessory="chevron" onClick={() => open('reminders')} />}
       </Section>
       <Section title={t('Set once')}>
-        <Row className="sp-root-row" icon="ruler" iconTint="var(--teal)" title={t('Units & language')} value={S.unit} accessory="chevron" onClick={() => open('units')} />
+        <Row className="sp-root-row" data-tour="settings-units" icon="ruler" iconTint="var(--teal)" title={t('Units & language')} value={S.unit} accessory="chevron" onClick={() => open('units')} />
         <Row className="sp-root-row" icon="kettlebell" iconTint="var(--indigo)" title={t('Equipment')} accessory="chevron" onClick={() => open('equipment')} />
-        <Row className="sp-root-row" icon="palette" iconTint="var(--purple)" title={t('Look & Home')} accessory="chevron" onClick={() => open('look')} />
+        <Row className="sp-root-row" data-tour="settings-look" icon="palette" iconTint="var(--purple)" title={t('Look & Home')} accessory="chevron" onClick={() => open('look')} />
       </Section>
       {MOBILE && <Section>
         <Row className="sp-root-row" icon="sparkles" iconTint="var(--acc)" title={t('AI Coach')} accessory="chevron"
@@ -281,7 +282,7 @@ export default function Settings() {
           onClick={() => nav('/coach/setup')} />
       </Section>}
       <Section>
-        <Row className="sp-root-row" icon="folder" iconTint="var(--blue)" title={t('Data & backup')} accessory="chevron" onClick={() => open('data')} />
+        <Row className="sp-root-row" data-tour="settings-data" icon="folder" iconTint="var(--blue)" title={t('Data & backup')} accessory="chevron" onClick={() => open('data')} />
         <Row className="sp-root-row" icon="info" iconTint="var(--grey)" title={t('About & updates')} value={'v' + __APP_VERSION__} accessory="chevron" onClick={() => open('about')} />
       </Section>
     </>}
@@ -562,15 +563,15 @@ export default function Settings() {
     {/* ---------- data: fill it, bring things over, back it up, wipe it ---------- */}
     <Section title={t('Data')}>
       <Row icon="sparkles" iconTint="var(--acc)" title={t('Load starter plan')} accessory="chevron" onClick={starterPlanSheet} />
-      <Row icon="shuffle" iconTint="var(--teal)" title={t('Import from another app')}
+      <Row icon="shuffle" iconTint="var(--teal)" data-tour="data-apps" title={t('Import from another app')}
         subtitle={t('FitNotes, Strong, Hevy — or body weight from Apple Health')}
         accessory="chevron" onClick={() => importRef.current.click()} />
       <Row icon="key" iconTint="var(--teal)" title={t('Import from Hevy')}
         subtitle={t('Pull your history with a Hevy Pro API key')}
         accessory="chevron" onClick={importFromHevy} />
-      <Row icon="upload" iconTint="var(--blue)" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
-      <Row icon="download" iconTint="var(--blue)" title={t('Export backup (JSON)')} accessory="chevron" onClick={doExport} />
-      {MOBILE && <Row icon="history" iconTint="var(--blue)" title={t('Auto-backup on changes')}
+      <Row icon="upload" iconTint="var(--blue)" data-tour="data-import" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
+      <Row icon="download" iconTint="var(--blue)" data-tour="data-export" title={t('Export backup (JSON)')} accessory="chevron" onClick={doExport} />
+      {MOBILE && <Row icon="history" iconTint="var(--blue)" data-tour="data-auto" title={t('Auto-backup on changes')}
         subtitle={t('Saves a dated copy to the Documents folder after finishing a workout or editing a routine — point a sync app at it, or copy it out by hand.')}>
         <Switch checked={!!S.autoBackup} onChange={v => update(s => { s.autoBackup = v })} />
       </Row>}
@@ -606,6 +607,23 @@ export default function Settings() {
             subtitle={t('Download the APK from GitHub')} accessory="chevron"
             onClick={() => window.open(RELEASES_PAGE, '_blank', 'noopener')} />}
     </Section>}
+
+    <Section title={t('Tutorials')}>
+      <Row icon="sparkles" iconTint="var(--acc)" title={t('Want a 1-minute tour?')}
+        subtitle={t('We’ll point at the good bits on the real screens. Bail out anytime.')}
+        accessory="chevron" onClick={() => {
+          if (S.active) { toast(t('Finish your workout first, then the tour is all yours.')); return }
+          startTour(null, 'tour')
+        }} />
+      {TUTORIALS.map(f => {
+        const [title, sub] = TUTORIAL_COPY[f]()
+        const icon = f === 'plan' ? 'calendar' : f === 'custom' ? 'plus' : f === 'edit' ? 'pencil' : 'folder'
+        return <Row key={f} icon={icon} title={title} subtitle={sub} accessory="chevron" onClick={() => {
+          if (S.active) { toast(t('Finish your workout first, then the tour is all yours.')); return }
+          startTour(null, f)
+        }} />
+      })}
+    </Section>
 
     {/* The version, at the bottom of Settings — which is where the support template has been
         telling people to look for it, and where it was not. On the phone build there is no

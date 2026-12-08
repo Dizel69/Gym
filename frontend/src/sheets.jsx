@@ -317,10 +317,10 @@ function BwSheet({ required, onDone, close }) {
     {!required && recent.length > 0 && <>
       <h4 className="sec">{t('Recent weigh-ins')}</h4>
       <div className="list" style={{ gap: 0 }}>
-        {recent.map(b => <div key={b.d + b.id} className="row between" style={{ padding: '9px 2px', borderBottom: '1px solid var(--sep)' }}>
+        {recent.map((b, i) => <div key={b.d + b.id} className="row between" style={{ padding: '9px 2px', borderBottom: '1px solid var(--sep)' }}>
           <span className="small muted">{fmtDate(b.d, true)}{readingTime(b) ? ' · ' + readingTime(b) : ''}</span>
           <span className="row" style={{ gap: 12 }}><b>{fmtNum(b.w)} {unit}</b>
-            <button className="iconbtn" style={{ width: 32, height: 30, borderRadius: 8, fontSize: 15, color: 'var(--red)' }} onClick={() => delEntry(b.d, b.id)} aria-label="delete"><Icon name="trash" /></button></span>
+            <button className="iconbtn" data-tour={i === 0 ? 'weighin-del' : undefined} style={{ width: 32, height: 30, borderRadius: 8, fontSize: 15, color: 'var(--red)' }} onClick={() => delEntry(b.d, b.id)} aria-label="delete"><Icon name="trash" /></button></span>
         </div>)}
       </div>
     </>}
@@ -1006,11 +1006,11 @@ function CustomExForm({ existing, prefill, onDone, close }) {
   return <>
     <h3>{existing ? t('Edit custom exercise') : t('Create your own exercise')}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Name it and pick a body part — it behaves like any other exercise, just without an animation.')}</div>
-    <input ref={nameRef} className="input" placeholder={t('Exercise name')} value={n} onFocus={onNameFocus} onChange={e => setN(e.target.value)} />
-    <div className="chips" style={{ margin: '12px 0' }}>
+    <input ref={nameRef} className="input" data-tour="cx-name" placeholder={t('Exercise name')} value={n} onFocus={onNameFocus} onChange={e => setN(e.target.value)} />
+    <div className="chips" data-tour="cx-bp" style={{ margin: '12px 0' }}>
       {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on' : '')} onClick={() => setBp(b)}>{t(b)}</button>)}
     </div>
-    <div className="chips" style={{ margin: '12px 0' }}>
+    <div className="chips" data-tour="cx-eq" style={{ margin: '12px 0' }}>
       {ALL_EQUIPMENT.map(k => (<button key={k} className={'chip' + (eq === k ? ' on' : '')} onClick={() => setEq(k)}>{t(k)}</button>))}
     </div>
     {bp && <>
@@ -1028,7 +1028,7 @@ function CustomExForm({ existing, prefill, onDone, close }) {
     <textarea className="input" rows={4} maxLength={1000} placeholder={t('Description (optional) — setup, cues, anything you want to remember')}
       value={desc} onChange={e => setDesc(e.target.value)} />
     <div style={{ height: 14 }} />
-    <Button variant="primary" onClick={save}>{existing ? t('Save') : t('Create exercise')}</Button>
+    <Button variant="primary" data-tour="cx-save" onClick={save}>{existing ? t('Save') : t('Create exercise')}</Button>
     {existing && <><div style={{ height: 8 }} /><Button variant="danger" icon="trash" onClick={() => { close(); deleteCustomEx(existing) }}>{t('Delete exercise')}</Button></>}
   </>
 }
@@ -2210,15 +2210,15 @@ function WorkoutDetail({ w, close }) {
       </div>
     }) : live.entries.map((e, i) => entryRow(e, i))}
     <div className="small muted" style={{ margin: '4px 0 6px' }}>{t('Session note')}</div>
-    <textarea ref={noteRef} className="input" rows={2} maxLength={NOTE_MAX} value={note}
+    <textarea ref={noteRef} className="input" data-tour="wd-note" rows={2} maxLength={NOTE_MAX} value={note}
       placeholder={t('How the session went as a whole.')}
       onFocus={onNoteFocus} onChange={e => setNote(e.target.value)} onBlur={saveNote} />
     <div style={{ height: 14 }} />
-    <Button icon="pencil" onClick={() => openWorkoutEditor(live, close)}>{t('Edit workout')}</Button>
+    <Button icon="pencil" data-tour="wd-edit" onClick={() => openWorkoutEditor(live, close)}>{t('Edit workout')}</Button>
     <div style={{ height: 8 }} />
     <Button icon="history" disabled={!!st.active} onClick={() => repeatWorkout(live, close)}>{t('Repeat today')}</Button>
     <div style={{ height: 8 }} />
-    <Button icon="calendar" onClick={() => ui().openSheet(c => <WorkoutDateEdit w={live} close={c} />)}>{t('Change date & time')}</Button>
+    <Button icon="calendar" data-tour="wd-options" onClick={() => ui().openSheet(c => <WorkoutDateEdit w={live} close={c} />)}>{t('Change date & time')}</Button>
     <div style={{ height: 8 }} />
     <Button icon="clock" onClick={() => ui().openSheet(c => <WorkoutDurationEdit w={live} close={c} />)}>{t('Change duration')}</Button>
     <div style={{ height: 8 }} />
@@ -2277,7 +2277,7 @@ export const calendarSheet = start => ui().openSheet(close => <Calendar start={s
 export function WorkoutRow({ w, onClick }) {
   const st = useStore(s => s.S)
   const glyph = glyphOf((st.routines.find(r => r.id === w.routineId) || {}).emoji)
-  return <div className="item" {...tappable(onClick)}>
+  return <div className="item" data-tour="history-row" {...tappable(onClick)}>
     <span className="lrow-i" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={glyph} /></span>
     <div className="grow"><div className="tt">{w.name}</div>
       <div className="ss">{[fmtDate(w.d, true), ...durPart(w.end - w.start), t('{0} sets', setsDone(w)), fmtVol(sessionVolume(w, st), st.unit)].join(' · ')}</div></div>

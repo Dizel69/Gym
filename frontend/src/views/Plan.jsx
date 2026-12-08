@@ -49,7 +49,7 @@ export default function Plan() {
     </button>}
     <div className="row between" style={{ marginTop: 8, marginBottom: 10 }}>
       <h4 className="sec" style={{ margin: 0 }}>{t('Complexes')}</h4>
-      <Button size="sm" variant="tinted" icon="plus" onClick={addRoutine}>{t('New')}</Button>
+      <Button size="sm" variant="tinted" icon="plus" data-tour="plan-new" onClick={addRoutine}>{t('New')}</Button>
     </div>
     {S.routines.length ? <div className="list">{S.routines.map((r, i) => <div key={r.id} className="item" {...tappable(() => nav('/plan/r/' + r.id))}>
       <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>

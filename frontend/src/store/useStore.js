@@ -130,6 +130,7 @@ export const useStore = create((set, get) => {
   let lastCheck = 0
   let pollTm = null
   let offlineChanges = false   // a push failed for lack of network — the next one that lands says so
+  let sandbox = null           // the tour's practice copy: never written, never pushed (enterTourSandbox)
 
   const readSync = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || null } catch { return null } }
   const writeSync = (rev, ts) => localStorage.setItem(SYNC_KEY, JSON.stringify({ rev, ts: ts || 0 }))
@@ -156,6 +157,14 @@ export const useStore = create((set, get) => {
   // stamp it came with: re-stamping a read would make an unchanged copy look newer than a real
   // change made on another device, and push it over that change.
   const persist = (S, push = true, stamp = true) => {
+    // The tour's practice copy stays in memory. Writing it would replace the real journal,
+    // and a push would send the pretend workout to the server.
+    if (sandbox) {
+      registerCustom(S.customEx)
+      set({ S })
+      if (push) sandbox.owesPush = true
+      return
+    }
     // A clock that runs behind must not make this change look older than the copy it was
     // made on. stampPlanChange already lifted `_ts` past that copy; keep the later of the two.
     if (stamp) S._ts = Math.max(Date.now(), Number(S._ts) || 0)
@@ -197,6 +206,7 @@ export const useStore = create((set, get) => {
   // server is pushed on the same occasion. A phone that sat in a pocket all afternoon and a
   // desktop tab left open all week used to show, and then push, whatever they last had.
   const checkRev = async (force = false) => {
+    if (sandbox) return
     if (!get().user || !get().ready || document.visibilityState === 'hidden') return
     if (!force && Date.now() - lastCheck < CHECK_MIN_MS) return
     lastCheck = Date.now()
@@ -358,6 +368,7 @@ export const useStore = create((set, get) => {
     // Mobile build only: how the Coach runs on this phone — { mode: 'off'|'server'|'byok',
     // provider, model, baseUrl } from lib/coach-device.js. Never the key, never a proposal.
     coachLocal: null,
+    tourSandbox: false,
     async setCoachLocal(patch) {
       set({ coachLocal: coachDeviceSettings(await saveCoachDevice(patch)) })
     },
@@ -370,6 +381,31 @@ export const useStore = create((set, get) => {
       stampPlanChange(prev, S)
       persist(S, push)
     },
+    // The tour edits a copy. `real` is the journal as it was; leaving puts it back.
+    // A push that was waiting is armed again, so a change made just before the tour
+    // still reaches the server. Nothing the tour itself wrote is in that push.
+    enterTourSandbox(mut) {
+      if (sandbox) return
+      sandbox = { real: get().S, owesPush: pushTm != null }
+      clearTimeout(pushTm)
+      pushTm = null
+      const S = clone(sandbox.real)
+      mut?.(S)
+      registerCustom(S.customEx)
+      set({ S, tourSandbox: true })
+    },
+    leaveTourSandbox() {
+      if (!sandbox) return
+      const { real, owesPush } = sandbox
+      sandbox = null
+      registerCustom(real.customEx)
+      registerExerciseAliases(real.exAliases)
+      set({ S: real, tourSandbox: false })
+      if (owesPush && get().user && get().ready) {
+        clearTimeout(pushTm)
+        pushTm = setTimeout(() => get().pushState(), 1500)
+      }
+    },
     // A replace that is meant to reach the server (backup import, reset) is a deliberate
     // overwrite, not a change to merge: the push it arms goes without a baseRev.
     replaceState(S, push = false) { if (push) forceNext = true; persist(clone(S), push) },
@@ -378,6 +414,7 @@ export const useStore = create((set, get) => {
     // logged, a routine just edited — not on every keystroke. No-op off mobile or with the
     // setting off; the private file mirror (nativePersist, above) already covers every change.
     autoBackupNow() {
+      if (sandbox) return
       const S = get().S
       if (MOBILE && S.autoBackup) writeAutoBackup(S)
     },
@@ -424,6 +461,7 @@ export const useStore = create((set, get) => {
     // many asked), and the promise returned covers that follow-up too, so a caller that awaits
     // before signing out knows the last change is on the server.
     async pushState() {
+      if (sandbox) { sandbox.owesPush = true; return }
       if (!get().user) return
       clearTimeout(pushTm)
       pushTm = null
@@ -438,6 +476,7 @@ export const useStore = create((set, get) => {
     // in the debounce goes first — the server's answer is then the one that already includes it,
     // and the push itself is what catches a conflict.
     async pullState() {
+      if (sandbox) return
       if (pulling) return pulling
       pulling = (async () => {
         try {
@@ -522,6 +561,7 @@ export const useStore = create((set, get) => {
     },
 
     async signOut() {
+      if (sandbox) get().leaveTourSandbox()
       try { await get().pushState(); await api('/api/logout', { method: 'POST', body: '{}' }) } catch (e) { /* */ }
       clearLocalSession()
     },

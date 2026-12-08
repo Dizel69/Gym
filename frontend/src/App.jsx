@@ -26,6 +26,8 @@ import TimerFlash from './components/TimerFlash.jsx'
 import { HolidayLayer } from './components/HolidayDecor.jsx'
 import { tintCss } from './lib/streak-icons.js'
 import { pageMotion } from './lib/page-motion.js'
+import { useTourOffer } from './lib/tour-offer.js'
+import Tour from './components/Tour.jsx'
 import Login from './views/Login.jsx'
 import MobileOnboarding from './views/MobileOnboarding.jsx'
 import Home from './views/Home.jsx'
@@ -74,6 +76,7 @@ function Shell() {
   useEffect(() => { setKnownBands(S.bands) }, [S.bands])
   const isGuest = useStore(s => s.isGuest())
   const needsMobileOnboarding = useStore(s => s.needsMobileOnboarding)
+  useTourOffer(!!ready && !!(user || isGuest) && !needsMobileOnboarding)
   const langV = useLang()   // re-renders the whole shell when the language (pack) changes
   useEffect(() => { setNav(navigate) }, [navigate])
   useEffect(() => { applyPrefs(S.theme, S.accent) }, [S.theme, S.accent])
@@ -192,6 +195,7 @@ function Shell() {
       <Modals />
       <Toast />
       <TimerFlash />
+      {authed && !needsMobileOnboarding && <Tour />}
     </>
   )
 }

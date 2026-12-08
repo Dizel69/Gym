@@ -8,5 +8,5 @@ import { loadOfRoutine } from '../lib/muscles.js'
 export default function MiniBodyMap({ routines, body }) {
   const load = useMemo(() => loadOfRoutine({ ex: (routines || []).flatMap(r => r?.ex || []) }), [routines])
   if (!Object.values(load).some(v => v > 0)) return null
-  return <span className="bm-mini-wrap" aria-hidden="true"><BodyMap className="bm-mini" load={load} body={body} /></span>
+  return <span className="bm-mini-wrap" data-tour="plan-body" aria-hidden="true"><BodyMap className="bm-mini" load={load} body={body} /></span>
 }

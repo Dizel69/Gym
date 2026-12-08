@@ -12,6 +12,7 @@
 import { MOBILE } from './mobile.js'
 import { useUI } from '../store/useUI.js'
 import { t } from './i18n.js'
+import { tourBack } from './tour.js'
 
 // How long a first back press stays armed as "press again to exit" (the toast shows 2.2s).
 export const EXIT_WINDOW = 2000
@@ -26,6 +27,7 @@ export function decideBack({ top, canGoBack, exitArmed }) {
 export function makeBackHandler({ getSheets, closeSheet, toast, goBack, exit, now = Date.now }) {
   let armedAt = -Infinity
   return (ev = {}) => {
+    if (tourBack()) return 'tour'
     const sheets = getSheets()
     const action = decideBack({
       top: sheets[sheets.length - 1],

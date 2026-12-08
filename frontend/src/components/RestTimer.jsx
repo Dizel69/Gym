@@ -52,7 +52,7 @@ export default function RestTimer() {
   // read at a glance, controls get their own row. The last five seconds drop the clock for
   // the number itself. −15 and +15 sit together; Skip is at the far edge.
   return (
-    <div id="timer" className={finale ? 'rest finale' : 'rest'}>
+    <div id="timer" data-tour="rest" className={finale ? 'rest finale' : 'rest'}>
       <div className="head">
         <div className="t" key={finale ? timer.left : 'clock'}>{finale ? timer.left : clock(timer.left)}</div>
         {finale
