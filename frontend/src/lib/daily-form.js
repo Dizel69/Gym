@@ -10,6 +10,7 @@
 import { isWarmupRow, hasCompletedWork, isSideSet, syncSideAggregate } from './workout-model.js'
 import { rerampWarmups } from './history.js'
 import { weightIncrement } from './progression.js'
+import { ownedWeightsFor, ownedDeload } from './machine-stack.js'
 import { isAssisted } from './exercises.js'
 import { setDailyFormSource } from './deload-cycle.js'
 
@@ -121,18 +122,20 @@ export function lighterChanges(active, kind) {
 
 const applyLoad = (s, entry) => {
   const cfg = { ...(entry.target || {}), id: entry.id }
-  const step = weightIncrement(cfg, s?.unit)
+  const pins = ownedWeightsFor(s, cfg)
+  const step = pins || weightIncrement(cfg, s?.unit)
+  const lighten = w => (pins ? ownedDeload(pins, w, 0.9) : lighterWeight(w, step))
   for (const { i } of openWork(entry)) {
     const row = entry.sets[i]
     if (isSideSet(row)) {
       entry.sets[i] = syncSideAggregate({
         ...row,
         sides: {
-          L: { ...row.sides.L, w: lighterWeight(row.sides.L.w, step) },
-          R: { ...row.sides.R, w: lighterWeight(row.sides.R.w, step) },
+          L: { ...row.sides.L, w: lighten(row.sides.L.w) },
+          R: { ...row.sides.R, w: lighten(row.sides.R.w) },
         },
       })
-    } else entry.sets[i] = { ...row, w: lighterWeight(row.w, step) }
+    } else entry.sets[i] = { ...row, w: lighten(row.w) }
   }
   entry.sets = rerampWarmups(entry.sets, step)
 }

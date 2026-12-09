@@ -20,6 +20,7 @@
 
 import { modeOf, repStep, rerampWarmups, isBw, isPerSide, sideReps, entryExcluded, entryOnLine, splitsByReps } from './history.js'
 import { EXIDX, isAssisted } from './exercises.js'
+import { ownedWeightsFor, ownedUp, ownedDeload, ownedAround, ownedFloor } from './machine-stack.js'
 import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet } from './workout-model.js'
 import { normalizeRepRange } from './rep-range.js'
 import { bestSetOf } from './onerm.js'
@@ -94,6 +95,12 @@ export function defaultIncrement(exId, unit) {
 export function weightIncrement(cfg, unit) {
   return cfg && cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg?.id, unit)
 }
+// The step a new session's rows are built with. A machine with its own pins uses that list;
+// a timed exercise keeps the load default, because its `inc` counts seconds.
+export function sessionLoadStep(S, cfg) {
+  if (modeOf(cfg) !== 'reps') return defaultIncrement(cfg?.id, S?.unit)
+  return ownedWeightsFor(S, cfg) || weightIncrement(cfg, S?.unit)
+}
 export const DEFAULT_SEC_INCREMENT = 5
 // Where adding another set of push-ups stops being progress and starts being a way to spend
 // an evening. Past this the honest advice is load or a harder variation (issue #33).
@@ -155,7 +162,7 @@ const positiveGridAround = (ideal, step, maxWeight, strictLower) => {
  * hard constraints first, then closest estimated 1RM, fewer rep changes, and greater load. That
  * makes a grid tie predictable without hiding a product decision in arbitrary score weights.
  */
-export function selectDeloadCandidate({ currentWeight, targetWeight, targetReps, step, factor = DELOAD_FACTOR, reps, repsMin, perSide = false }) {
+export function selectDeloadCandidate({ currentWeight, targetWeight, targetReps, step, factor = DELOAD_FACTOR, reps, repsMin, perSide = false, owned = null }) {
   const current = Number(currentWeight)
   const baseWeight = Number(targetWeight)
   const baseReps = Number(targetReps)
@@ -173,7 +180,7 @@ export function selectDeloadCandidate({ currentWeight, targetWeight, targetReps,
   repValues.forEach(candidateReps => {
     const ideal = target1RM / (1 + (perSide ? candidateReps / 2 : candidateReps) / 30)
     const allowCurrent = repsMin != null && candidateReps < upper
-    const grid = positiveGridAround(ideal, step, current, !allowCurrent)
+    const grid = owned ? ownedAround(ideal, owned, current, !allowCurrent) : positiveGridAround(ideal, step, current, !allowCurrent)
     if (allowCurrent && !grid.includes(current)) grid.push(current)
     grid.forEach(candidateWeight => {
       const epley = epley1RM(candidateWeight, perSide ? candidateReps / 2 : candidateReps)
@@ -358,8 +365,18 @@ export function nextPrescription(S, cfg, routine, opts) {
   // reward for a clean session is less help, and a stall means taking more (issue #232). Only
   // the direction changes — the step, the grid and the stall counting are the same.
   const assisted = isAssisted(cfg)
-  const harder = (weight, step) => (assisted ? Math.max(0, addStep(weight, -step, inc)) : addStep(weight, step, inc))
-  const easier = weight => (assisted ? addStep(weight, inc, inc) : deloadTo(weight, inc))
+  // A machine with its pins listed walks that list: the next pin up, a deload onto a pin,
+  // and a hold at the heaviest one. Without a list the increment's grid decides as before.
+  const owned = mode === 'reps' && !assisted ? ownedWeightsFor(S, cfg) : null
+  const harder = (weight, step) => (assisted ? Math.max(0, addStep(weight, -step, inc))
+    : owned ? ownedUp(owned, weight, step > inc ? 2 : 1) ?? weight
+      : addStep(weight, step, inc))
+  const easier = weight => (assisted ? addStep(weight, inc, inc) : owned ? ownedDeload(owned, weight, DELOAD_FACTOR) : deloadTo(weight, inc))
+  const topped = weight => !!owned && ownedUp(owned, weight) == null
+  const toppedOut = (weight, extra = {}) => ({
+    policy, kind: 'hold', weight, ...extra,
+    why: ['That’s the whole stack: {0} {1} is the heaviest it goes, so the weight stays.', weight, unit],
+  })
 
 
   const sessions = sessionsFor(S, cfg.id, cfg).filter(s => s.mode === mode)
@@ -367,8 +384,9 @@ export function nextPrescription(S, cfg, routine, opts) {
   if (!last) {
     const seeded = seedWeightFromOtherLines(S, cfg, inc)
     if (seeded != null) {
+      const weight = owned ? ownedFloor(owned, seeded) : seeded
       return {
-        policy, kind: 'seed', weight: seeded, reps: Number(cfg.reps),
+        policy, kind: 'seed', weight, reps: Number(cfg.reps),
         why: ['No sessions at {0} reps yet — weight taken from your best estimated 1RM.', cfg.reps]
       }
     }
@@ -452,7 +470,8 @@ export function nextPrescription(S, cfg, routine, opts) {
       factor: deloadFactorOf(cfg),
       reps: target.reps,
       repsMin: policy === 'double' ? target.repsMin : undefined,
-      perSide: isPerSide(target)
+      perSide: isPerSide(target),
+      owned,
     })
     if (!candidate) return null
     const held = candidate.weight >= current
@@ -476,11 +495,16 @@ export function nextPrescription(S, cfg, routine, opts) {
     const range = normalizeRepRange(cfg.reps || last.goal || 10, cfg.repsMin, repStep(cfg))
     const top = range.reps
     const bottom = range.repsMin
-    if (last.ok) return {
-      policy, kind: 'up', weight: harder(w, inc), reps: bottom,
-      why: assisted
-        ? ['Top of the rep range in every set — {0} {1} less help, back to {2} reps.', inc, unit, bottom]
-        : ['Top of the rep range in every set — {0} {1} more, back to {2} reps.', inc, unit, bottom]
+    if (last.ok) {
+      if (topped(w)) return toppedOut(w, { reps: bottom })
+      const up = harder(w, inc)
+      const by = owned ? Math.round((up - w) * 100) / 100 : inc
+      return {
+        policy, kind: 'up', weight: up, reps: bottom,
+        why: assisted
+          ? ['Top of the rep range in every set — {0} {1} less help, back to {2} reps.', inc, unit, bottom]
+          : ['Top of the rep range in every set — {0} {1} more, back to {2} reps.', by, unit, bottom]
+      }
     }
     if (stalls >= deloadAt) {
       const selected = epleyDeload()
@@ -504,9 +528,11 @@ export function nextPrescription(S, cfg, routine, opts) {
     // Greyskull's final set is taken to failure: double the target reps there and you have
     // earned a double jump.
     const dbl = policy === 'greyskull' && last.goal > 0 && last.amrap >= last.goal * 2
-    const step = dbl ? inc * 2 : inc
+    if (topped(base)) return toppedOut(base)
+    const up = harder(base, dbl ? inc * 2 : inc)
+    const step = owned ? Math.round((up - base) * 100) / 100 : (dbl ? inc * 2 : inc)
     return {
-      policy, kind: 'up', weight: harder(base, step),
+      policy, kind: 'up', weight: up,
       why: dbl
         ? ['Last set hit {0} reps — twice the target, so take a double jump of {1} {2}.', last.amrap, step, unit]
         : assisted

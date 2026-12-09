@@ -1,5 +1,6 @@
 // Focused workout semantics shared by session, history, and strength views.
 // Legacy records have no explicit phase or mode, so the defaults preserve main's work/reps shape.
+import { ownedDeload } from './machine-stack.js'
 
 const MODES = ['reps', 'time', 'cardio']
 const objectOf = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
@@ -107,10 +108,13 @@ export function setClusterAt(set, i, patch) {
   return { ...objectOf(set), clusters }
 }
 
-/** Suggested weight for the next drop: pct% lighter than the previous weight, rounded to .5. */
-export function nextDropWeight(prevWeight, pct = 20) {
+/** Suggested weight for the next drop: pct% lighter than the previous weight, rounded to .5.
+ *  A machine's pin list, when passed, lands on the nearest lighter pin instead. */
+export function nextDropWeight(prevWeight, pct = 20, pins = null) {
   const p = Math.min(90, Math.max(1, Number(pct) || 20))
-  return Math.round(Math.max(0, (Number(prevWeight) || 0) * (1 - p / 100)) * 2) / 2
+  const prev = Number(prevWeight) || 0
+  if (Array.isArray(pins) && pins.length) return ownedDeload(pins, prev, 1 - p / 100)
+  return Math.round(Math.max(0, prev * (1 - p / 100)) * 2) / 2
 }
 
 /** Suggested reps for the next rest-pause burst: roughly half the previous rep count. */
@@ -257,11 +261,11 @@ function patchBothSides(row, fn) {
 }
 
 // Append a drop to both sides, each seeded from its own side's weight (pct lighter) and reps.
-export function addSideDrop(row, pct) {
+export function addSideDrop(row, pct, pins = null) {
   return patchBothSides(row, side => {
     const drops = dropsOf(side)
     const base = drops.length ? drops[drops.length - 1].w : (side.w || 0)
-    return addDrop(side, { w: nextDropWeight(base, pct), r: side.r })
+    return addDrop(side, { w: nextDropWeight(base, pct, pins), r: side.r })
   })
 }
 export function removeSideDropAt(row, i) {

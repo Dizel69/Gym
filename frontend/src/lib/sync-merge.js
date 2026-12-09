@@ -153,6 +153,15 @@ function mergeModules(newer, older) {
   for (const [k, v] of Object.entries(map(newer))) if (typeof v === 'boolean') out[k] = v
   return out
 }
+function mergeStackWeights(newer, older) {
+  const map = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
+  const out = { ...map(older) }
+  for (const [k, v] of Object.entries(map(newer))) {
+    if (!out[k] || (Number(v?._ts) || 0) >= (Number(out[k]?._ts) || 0)) out[k] = v
+  }
+  return out
+}
+
 function mergeDayForm(newer, older) {
   const map = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : null)
   const a = map(newer)
@@ -206,6 +215,7 @@ export function mergeStates(a, b, { prefer } = {}) {
   if (n.dayForm || o.dayForm) out.dayForm = clone(mergeDayForm(n.dayForm, o.dayForm))
   // Each module is its own choice: Body off on the phone and themes off on the laptop both hold.
   if (n.modules || o.modules) out.modules = mergeModules(n.modules, o.modules)
+  if (n.stackWeights || o.stackWeights) out.stackWeights = clone(mergeStackWeights(n.stackWeights, o.stackWeights))
   for (const f of ['exNotes', 'barWeights']) {
     if (n[f] || o[f]) out[f] = clone({ ...(o[f] || {}), ...(n[f] || {}) })
   }

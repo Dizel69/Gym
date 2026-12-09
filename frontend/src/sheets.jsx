@@ -32,7 +32,8 @@ import { estimate1RM, best1RM, is1RMRecord, REP_CAP } from './lib/onerm.js'
 import { StrengthLevelBlock } from './components/StrengthLevel.jsx'
 import { exerciseHistory, planWeightPoints } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
-import { sessionPrescription, writeLinearPlanWeights, applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, weightIncrement } from './lib/progression.js'
+import { sessionPrescription, writeLinearPlanWeights, applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, sessionLoadStep } from './lib/progression.js'
+import { canHaveStack, stackOf, withStack, stackFromStep, cleanWeights, parseWeightList } from './lib/machine-stack.js'
 import { normalizeRepRange } from './lib/rep-range.js'
 import { MOBILE, shareExport, printHtml } from './lib/mobile.js'
 import { buildCompletedWorkout } from './lib/finish-workout.js'
@@ -699,10 +700,97 @@ function BarWeightSheet({ exId, close }) {
     <h3>{t('Bar weight')}</h3>
     <div className="muted small capitalize" style={{ marginBottom: 12 }}>{exerciseNameFor(ex)}</div>
     <BarWeightEditor ex={ex} extra={t('Applies to this exercise everywhere, not just this plan.')} />
+    {canHaveStack(ex) && <><h4 className="sec">{t('Weight stack')}</h4><StackEditor ex={ex} /></>}
     <Button variant="primary" onClick={close}>{t('Done')}</Button>
   </>
 }
 export const barWeightSheet = exId => ui().openSheet(close => <BarWeightSheet exId={exId} close={close} />)
+
+const decimalComma = () => { try { return new Intl.NumberFormat(dateLocale()).format(1.5).includes(',') } catch { return false } }
+
+function WeightListPaste({ unit, onAdd }) {
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  if (!open) return <Button variant="ghost" icon="list" onClick={() => setOpen(true)} style={{ marginBottom: 8 }}>{t('Add several at once')}</Button>
+  const add = () => {
+    const ws = parseWeightList(text, decimalComma())
+    if (!ws.length) { toast(t('Enter a valid weight')); return }
+    onAdd(ws)
+    setText('')
+    setOpen(false)
+    toast(t('Added to the list'))
+  }
+  return <div style={{ marginBottom: 8 }}>
+    <textarea className="input" rows={4} autoFocus inputMode="decimal" value={text} onChange={e => setText(e.target.value)}
+      aria-label={t('Weights ({0})', unit)} placeholder={t('One per line, or like this: 5, 11.3, 18.1')} style={{ marginBottom: 8 }} />
+    <div className="row" style={{ gap: 8 }}>
+      <Button variant="ghost" className="dim" onClick={() => { setOpen(false); setText('') }}>{t('Cancel')}</Button>
+      <Button variant="primary" icon="plus" onClick={add}>{t('Add all')}</Button>
+    </div>
+  </div>
+}
+
+// The pins this machine or cable block really has. With a list, progression, warm-ups and the
+// + and − buttons land on these instead of on the increment. Tap a weight to take it off.
+function StackEditor({ ex }) {
+  const st = useStore(s => s.S)
+  const unit = st.unit === 'lb' ? 'lb' : 'kg'
+  const list = stackOf(st, ex.id)
+  const [draft, setDraft] = useState(null)
+  const [first, setFirst] = useState(null)
+  const [step, setStep] = useState(null)
+  const [count, setCount] = useState(null)
+  const save = ws => update(s => { s.stackWeights = withStack({ unit, stackWeights: s.stackWeights }, ex.id, ws) })
+  const add = () => {
+    const w = cleanWeights([draft])[0]
+    if (!w) { toast(t('Enter a valid weight')); return }
+    save([...list, w])
+    setDraft(null)
+  }
+  const fill = () => {
+    const ws = stackFromStep(first, step, count || 10)
+    if (!ws.length) { toast(t('Enter a valid weight')); return }
+    save(list.length ? [...list, ...ws] : ws)
+    if (list.length) { setFirst(null); setStep(null); setCount(null) }
+  }
+  return <>
+    <div className="small dim" style={{ marginBottom: 10 }}>
+      {t('The weights this machine really has, odd steps and all. Progression, deloads, warm-ups and the + and − buttons land only on these.')}
+    </div>
+    {list.length > 0
+      ? <div className="chips" style={{ flexWrap: 'wrap', overflow: 'visible', marginBottom: 12 }}>
+        {list.map(w => <button key={w} type="button" className="chip on" aria-label={t('Remove {0}', fmtNum(w) + ' ' + unit)}
+          onClick={() => save(list.filter(x => x !== w))}>{fmtNum(w)} <Icon name="xmark" /></button>)}
+      </div>
+      : <div className="small dim" style={{ marginBottom: 12 }}>{t('No list yet, so this exercise steps by its increment as usual.')}</div>}
+    <div className="row" style={{ gap: 8, marginBottom: 8 }}>
+      <NumberField className="input" decimal value={draft ?? ''} onChange={v => setDraft(v)}
+        aria-label={t('Weight stack') + ' ' + t('Weight ({0})', unit)} placeholder={t('Weight ({0})', unit)} onKeyDown={e => { if (e.key === 'Enter') add() }} />
+      <Button icon="plus" aria-label={t('Add')} onClick={add} style={{ flex: '0 0 auto', width: 'auto' }}>{t('Add')}</Button>
+    </div>
+    <WeightListPaste unit={unit} onAdd={ws => save([...list, ...ws])} />
+    {list.length > 0 && <div className="small dim" style={{ margin: '6px 0 8px' }}>{t('Add an even run on top:')}</div>}
+    <div className="row" style={{ gap: 8, marginBottom: 8 }}>
+      <NumberField className="input" decimal value={first ?? ''} onChange={setFirst} aria-label={t('First ({0})', unit)} placeholder={t('First ({0})', unit)} />
+      <NumberField className="input" decimal value={step ?? ''} onChange={setStep} aria-label={t('Step ({0})', unit)} placeholder={t('Step ({0})', unit)} />
+    </div>
+    <div className="row" style={{ gap: 8, marginBottom: 8 }}>
+      <NumberField className="input" value={count ?? ''} onChange={setCount} aria-label={t('How many')} placeholder={t('How many')} />
+      <Button onClick={fill} style={{ flex: '0 0 auto', width: 'auto' }}>{list.length ? t('Add these') : t('Fill in')}</Button>
+    </div>
+    {list.length > 0 && <Button variant="danger" onClick={() => save([])} style={{ marginBottom: 8 }}>{t('Clear the list')}</Button>}
+  </>
+}
+
+function StackSheet({ ex, close }) {
+  return <>
+    <h3>{t('Weight stack')}</h3>
+    <div className="muted small capitalize" style={{ marginBottom: 12 }}>{exerciseNameFor(ex)}</div>
+    <StackEditor ex={ex} />
+    <Button variant="primary" onClick={close}>{t('Done')}</Button>
+  </>
+}
+export const stackSheet = ex => ui().openSheet(close => <StackSheet ex={ex} close={close} />)
 
 /* ============================ exercise detail ============================ */
 // Estimated 1RM for one exercise (issue #18): what the log already implies, plus a calculator
@@ -1214,14 +1302,15 @@ function commitActiveSwap(index, ex, cfg) {
     const freestyle = !slotRoutine
     // Same rows the add flow builds: last time's loads and, in a planned session, the
     // prescription — swapping barbell for dumbbell bench must not start you at an empty bar.
-    const step = modeOf(full) === 'reps' ? weightIncrement(full, st.unit) : defaultIncrement(ex.id, st.unit)
+    const step = sessionLoadStep(st, full)
+    const pins = Array.isArray(step) ? step : null
     const plan = freestyle ? null : sessionPrescription(st, full, slotRoutine)
     const built = buildSets(st, full, { step, ...(freestyle ? { preferLast: true } : {}), ...(plan?.kind === 'off' ? { useTarget: true } : {}) })
     const replacement = {
       id: ex.id,
       target: { ...cfg },
       plan,
-      sets: applyIntensifierPlan(freestyle ? built : applyPrescription(built, plan, step), full),
+      sets: applyIntensifierPlan(freestyle ? built : applyPrescription(built, plan, step), full, pins),
       ...(current.rid ? { rid: current.rid } : {}),
     }
 
@@ -1698,6 +1787,10 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial }) {
     {usesBar(ex) && <>
       <h4 className="sec">{t('Bar weight')}</h4>
       <BarWeightEditor ex={ex} extra={t('Applies to this exercise everywhere, not just this plan.')} />
+    </>}
+    {canHaveStack(ex) && <>
+      <h4 className="sec">{t('Weight stack')}</h4>
+      <StackEditor ex={ex} />
     </>}
     <ProgressionFields ex={ex} mode={mode} c={c} setC={setC} routine={routine} unit={st.unit} perSide={perSide} />
     {weightPoints.length > 0 && <>

@@ -550,7 +550,7 @@ function seedSideFromLast(row, prev) {
  * one buildSets started from — otherwise a bumped working weight would leave stale, cheaper
  * drops sitting underneath it.
  */
-export function applyIntensifierPlan(sets, cfg) {
+export function applyIntensifierPlan(sets, cfg, pins = null) {
   const kind = cfg && cfg.intensifier && cfg.intensifier.type
   if (kind !== 'dropset' && kind !== 'restpause') return sets
   if (kind === 'dropset') {
@@ -561,7 +561,7 @@ export function applyIntensifierPlan(sets, cfg) {
     const withDrops = row => {
       const drops = []
       let w = row.w || 0
-      for (let k = 0; k < count; k++) { w = nextDropWeight(w, pct); drops.push({ w, r: row.r }) }
+      for (let k = 0; k < count; k++) { w = nextDropWeight(w, pct, pins); drops.push({ w, r: row.r }) }
       return { ...row, type: 'dropset', drops }
     }
     return sets.map(s => {
@@ -756,6 +756,15 @@ export function cascadeWeight(rows, from, value) {
  * happened, and rewriting performed work is data loss. Entries with nothing to ramp toward
  * — cardio, bodyweight, an unloaded hold — are returned untouched.
  */
+/** A warm-up rung rounded down: the step's grid, or the heaviest pin at or under it when `step` is a machine's list. */
+function loadRung(x, step) {
+  if (Array.isArray(step)) {
+    const under = step.filter(v => v <= x + 1e-6)
+    return under.length ? under[under.length - 1] : 0
+  }
+  return Math.floor(x / step) * step
+}
+
 export function rerampWarmups(rows, step = 2.5) {
   // A warm-up the plan named by weight stays at that weight. Re-aiming it at the work
   // set is what made an empty-bar joint warm-up climb every time the bench went up.
@@ -769,7 +778,7 @@ export function rerampWarmups(rows, step = 2.5) {
   for (let i = 0; i < firstWork; i++) {
     if (out[i].done) { from = out[i].w || 0; continue }
     const w = target > from
-      ? Math.max(0, Math.min(target, Math.floor((from + (target - from) / 2) / step) * step))
+      ? Math.max(0, Math.min(target, loadRung(from + (target - from) / 2, step)))
       : target
     out[i] = { ...out[i], w }
     from = w
@@ -807,7 +816,7 @@ export function insertWarmupRow(rows, mode, target, step = 2.5) {
     if (to <= from) return to
     // Rounded DOWN to the step: a warm-up that lands a notch light costs nothing, one that
     // lands a notch heavy is a set you have to strip plates off before you can use it.
-    return Math.max(0, Math.min(to, Math.floor((from + (to - from) / 2) / step) * step))
+    return Math.max(0, Math.min(to, loadRung(from + (to - from) / 2, step)))
   }
   const warm = mode === 'cardio'
     ? {

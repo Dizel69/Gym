@@ -3,8 +3,8 @@
 // to identical entries, or the two paths drift apart the first time a prescription rule changes.
 // Imports both history.js and progression.js (which itself imports history.js); nothing in
 // either imports this file, so there is no cycle.
-import { buildSets, applyIntensifierPlan, modeOf, splitsByReps, lastEntryFor } from './history.js'
-import { sessionPrescription, applyPrescription, defaultIncrement, weightIncrement } from './progression.js'
+import { buildSets, applyIntensifierPlan, splitsByReps, lastEntryFor } from './history.js'
+import { sessionPrescription, applyPrescription, sessionLoadStep } from './progression.js'
 import { isDeloadDay, deloadSets } from './deload-cycle.js'
 import { setBandsOf, usesBands } from './bands.js'
 import { isWarmupRow } from './workout-model.js'
@@ -43,9 +43,10 @@ export function buildSessionEntries(st, r) {
     // The warm-up ramp and the prescription snap to the exercise's own increment (1.25 kg
     // plates exist), not the unit default; a timed exercise's `inc` is seconds, so it keeps the
     // default for its optional load.
-    const step = modeOf(cfg) === 'reps' ? weightIncrement(cfg, st.unit) : defaultIncrement(cfg.id, st.unit)
+    const step = sessionLoadStep(st, cfg)
+    const pins = Array.isArray(step) ? step : null
     const cfgUse = deload ? { ...cfg, sets: deloadSets(cfg.sets || 1) } : cfg
-    const sets = applyIntensifierPlan(applyPrescription(buildSets(st, cfgUse, { step, useTarget: plan.kind === 'off' }), plan, step), cfgUse)
+    const sets = applyIntensifierPlan(applyPrescription(buildSets(st, cfgUse, { step, useTarget: plan.kind === 'off' }), plan, step), cfgUse, pins)
     paintLastBands(st, cfg, sets)
     const target = { ...cfgUse }
     // The prescription may move target.reps (a double-progression aim, a deload). The line

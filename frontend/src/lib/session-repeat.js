@@ -9,7 +9,7 @@ import { EXIDX } from './exercises.js'
 import { routineFromSession } from './session-routines.js'
 import { buildSets, applyIntensifierPlan, modeOf, isPerSide } from './history.js'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.js'
-import { policyFor, sessionPrescription, weightIncrement, defaultIncrement } from './progression.js'
+import { policyFor, sessionPrescription, sessionLoadStep } from './progression.js'
 
 const sourceEntries = w => (Array.isArray(w?.entries) ? w.entries : []).filter(entry => entry?.sets?.length)
 
@@ -72,12 +72,13 @@ export function repeatSessionEntries(st, w, { exists = id => !!EXIDX[id] } = {})
     const { sg, ...setup } = copied
     const done = setsFromRows(setup, (source?.sets || []).filter(row => row?.done && !isWarmupRow(row)).length)
     const cfg = { ...setup, ...(done ? { sets: done } : {}) }
-    const step = modeOf(cfg) === 'reps' ? weightIncrement(cfg, st?.unit) : defaultIncrement(cfg.id, st?.unit)
+    const step = sessionLoadStep(st, cfg)
+    const pins = Array.isArray(step) ? step : null
     const only = { ...st, workouts: [{ ...w, entries: [source] }] }
     let sets = buildSets(only, cfg, { step, preferLast: true })
     const weight = prescribedWeight(st, source)
     if (weight != null) sets = withWeight(sets, weight)
-    sets = applyIntensifierPlan(sets, cfg).map(row => ({ ...row, done: false }))
+    sets = applyIntensifierPlan(sets, cfg, pins).map(row => ({ ...row, done: false }))
     for (const key of ['note', 'notePin', 'rid', 'planned', 'noProg', 'carried']) delete cfg[key]
     entries.push({ id: cfg.id, ...(sg ? { sg } : {}), target: { ...cfg }, plan: null, sets })
   })
