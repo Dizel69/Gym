@@ -2092,4 +2092,6 @@ export default {
   "{0} weigh-ins": "{0} взвешиваний",
   "{0} measurements": "{0} замеров",
   "CSV exported": "Таблица выгружена",
+  "Incline (%)": "Наклон (%)",
+  "{0}% incline": "наклон {0}%",
 }

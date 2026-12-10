@@ -6,6 +6,7 @@ import { isCardio, isBodyweightEq, isAssisted, betterWeight } from './exercises.
 import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, normalizeMode, completedVolumeOf, nextDropWeight, splitBurstReps, makeSideSet, isSideSet, syncSideAggregate } from './workout-model.js'
 import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.js'
 import { isOn } from './modules.js'
+import { hasIncline, inclineFrom, clampIncline } from './incline.js'
 const objectOf = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 // Completed-state-independent work rows whose authoritative mode matches the requested mode.
 const workRowsForMode = (entry = {}, mode = 'reps') => {
@@ -117,7 +118,7 @@ export function setLabel(id, s, cfg, bands) {
   // A set saved by an older build carries no target with it; the set's own fields still say what
   // it was — seconds for a timed set, minutes for cardio — so those are not read back as "0 reps".
   if (!cfg && !(s.r > 0)) { if (s.min > 0 || s.speed > 0) mode = 'cardio'; else if (s.sec > 0) mode = 'time' }
-  if (mode === 'cardio') return `${s.min || 0} min @ ${fmtNum(s.speed || 0)} km/h`
+  if (mode === 'cardio') return `${s.min || 0} min @ ${fmtNum(s.speed || 0)} km/h` + (Number(s.incline) > 0 ? ' · ' + t('{0}% incline', fmtNum(s.incline)) : '')
   if (mode === 'time') return fmtSec(s.sec) + (s.w > 0 ? ` · ${fmtNum(s.w)}` : '')
   const bw = isBw({ ...c, id: c.id ?? id })
   // One side's "weight×reps" (or bodyweight "reps" / "+belt × reps"), the same shape a whole
@@ -169,7 +170,7 @@ export function exLine(cfg, unit) {
   const n = cfg.sets || 1
   // Added weight reads as added: "+10 kg" on a dip belt, "60 kg" on a barbell.
   const load = cfg.weight ? ' · ' + (isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit : ''
-  if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtNum(cfg.speed || 8)} km/h`
+  if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtNum(cfg.speed || 8)} km/h` + (Number(cfg.incline) > 0 ? ' · ' + t('{0}% incline', fmtNum(cfg.incline)) : '')
   if (mode === 'time') return `${n} × ${fmtSec(cfg.sec || 45)}${load}`
   // This is the line with room for it, so the split is spelled out: "3 × 16 · 8/side".
   const split = isPerSide(cfg) ? ' · ' + t('{0}/side', fmtNum(sideReps(cfg.reps))) : ''
@@ -490,7 +491,13 @@ function buildWorkSets(S, cfg, options = {}) {
   if (mode === 'cardio') {
     for (let i = 0; i < n; i++) {
       const prev = prevAt(i)
-      sets.push({ min: prev ? prev.min : (cfg.min || 20), speed: prev ? prev.speed : (cfg.speed || 8), done: false })
+      const grade = prev && hasIncline(prev) ? Number(prev.incline) : clampIncline(cfg.incline)
+      sets.push({
+        min: prev ? prev.min : (cfg.min || 20),
+        speed: prev ? prev.speed : (cfg.speed || 8),
+        ...(grade > 0 ? { incline: grade } : {}),
+        done: false,
+      })
     }
     return sets
   }
@@ -822,6 +829,7 @@ export function insertWarmupRow(rows, mode, target, step = 2.5) {
     ? {
       min: prev ? prev.min : (work ? work.min : (target.min || 20)),
       speed: prev ? prev.speed : (work ? work.speed : (target.speed || 8)),
+      ...inclineFrom(hasIncline(work) ? work : hasIncline(target) ? target : prev),
       done: false, phase: 'warmup', warmup: true,
     }
     : mode === 'time'

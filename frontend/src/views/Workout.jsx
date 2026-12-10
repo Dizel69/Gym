@@ -37,6 +37,7 @@ import { circuitOf } from '../lib/circuit.js'
 import { decideForgotten, readForgotten, honestEnd } from '../lib/forgotten-workout.js'
 import { showLiveCard, clearLiveCard } from '../lib/live-glance.js'
 import { liveCardModel } from '../lib/live-card.js'
+import { clampIncline, inclineFits, inclineFrom, hasIncline, INCLINE_STEP } from '../lib/incline.js'
 import { TempoGuide } from '../components/TempoGuide.jsx'
 import { CircuitPlayer } from '../components/CircuitPlayer.jsx'
 
@@ -188,9 +189,12 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
   // because an unlogged effort is not the same as 0 — RIR 0 says the set went to failure.
   const kind = effortOf(S)
   const eff = EFFORT[kind]
-  // The effort column carries the scale key (`eff`) and its field name; unlike weight/reps it
-  // is not a stepper — it opens a colour-coded picker (see effortCell). `f` is s.rir or s.rpe.
-  const col3 = mode === 'reps' && eff ? { f: eff.f, eff: kind, hd: t(eff.hd) } : null
+  // Cardio's third column is the treadmill grade, on the machines that have one and on any
+  // row that already carries a grade. Clearing it drops the key: flat is no incline.
+  const showIncline = cardio && (inclineFits(ex) || entry.sets.some(hasIncline))
+  const col3 = showIncline
+    ? { f: 'incline', step: INCLINE_STEP, dec: true, opt: true, hd: t('Incline (%)'), store: clampIncline }
+    : mode === 'reps' && eff ? { f: eff.f, eff: kind, hd: t(eff.hd) } : null
   // The effort column walks its own scale — see stepEffort. Weight and reps step up from 0
   // with no ceiling, as they always did.
   const bump = (s, i, col, dir) => {
@@ -202,6 +206,10 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
     const fresh = useStore.getState().S.active?.entries[entryIdx]?.sets[i]
     const cur = fresh ? fresh[col.f] : s[col.f]
     if (mode === 'reps' && col.f === 'w') return onField(i, col.f, pins ? stepOwned(pins, Number(cur) || 0, dir) : stepWeight(cur, col.step, dir))
+    if (col.store) {
+      const next = col.store((Number(cur) || 0) + dir * col.step)
+      return onField(i, col.f, next > 0 ? next : null)
+    }
     onField(i, col.f, Math.max(0, Math.round(((cur || 0) + dir * col.step) * 100) / 100))
   }
   // Uses the shared stepper markup so a set row picks up the same control styling
@@ -214,7 +222,11 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
     <div className={'stp ' + cls + (wc.steppers ? '' : ' plain')}>
       {wc.steppers && <button aria-label="Decrease" onClick={() => bump(s, i, col, -1)}><Icon name="minus" /></button>}
       <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={s[col.f] ?? ''}
-        onChange={v => onField(i, col.f, v)} /></span>
+        onChange={v => {
+          if (!col.store) { onField(i, col.f, v); return }
+          const next = col.store(v)
+          onField(i, col.f, next > 0 ? next : null)
+        }} /></span>
       {wc.steppers && <button aria-label="Increase" onClick={() => bump(s, i, col, 1)}><Icon name="plus" /></button>}
     </div>
   )
@@ -686,7 +698,7 @@ function ActiveWorkout() {
   const addSet = idx => mutEntry(idx, e => {
     const l = e.sets[e.sets.length - 1]
     const m = modeOf({ ...(e.target || {}), id: e.id })
-    if (m === 'cardio') e.sets.push({ min: l ? l.min : (e.target.min || 20), speed: l ? l.speed : (e.target.speed || 8), done: false })
+    if (m === 'cardio') e.sets.push({ min: l ? l.min : (e.target.min || 20), speed: l ? l.speed : (e.target.speed || 8), ...inclineFrom(hasIncline(l) ? l : e.target), done: false })
     else if (m === 'time') e.sets.push({ sec: l ? l.sec : (e.target.sec || 45), w: l ? (l.w || 0) : (e.target.weight || 0), done: false })
     else {
       const row = { w: l ? l.w : 0, r: l ? l.r : e.target.reps, done: false }

@@ -34,6 +34,7 @@ import { exerciseHistory, planWeightPoints } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
 import { sessionPrescription, writeLinearPlanWeights, applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, sessionLoadStep } from './lib/progression.js'
 import { canHaveStack, stackOf, withStack, stackFromStep, cleanWeights, parseWeightList } from './lib/machine-stack.js'
+import { clampIncline, inclineFits, INCLINE_STEP } from './lib/incline.js'
 import { normalizeRepRange } from './lib/rep-range.js'
 import { MOBILE, shareExport, printHtml } from './lib/mobile.js'
 import { buildCompletedWorkout } from './lib/finish-workout.js'
@@ -1567,7 +1568,10 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial }) {
     const restSec = Math.max(0, Math.round(c.restSec) || 0)
     const withRest = restSec ? { restSec } : {}
     const emit = out => onSave({ ...out, ...withBackups(c.subs, ex.id, id => !!EXIDX[id]) })
-    if (cardio) emit({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8), ...withNote, ...withRest })
+    if (cardio) {
+      const grade = clampIncline(c.incline)
+      emit({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8), ...(grade > 0 ? { incline: grade } : {}), ...withNote, ...withRest })
+    }
     else if (mode === 'time') emit({ sets, mode: 'time', sec: Math.max(1, Math.round(c.sec) || 45), weight: Math.max(0, c.weight || 0), ...flags, ...prog, ...withNote, ...withWarmups, ...withRest })
     else {
       // A unilateral target is stored even: the split has to divide, and a typed 15 would
@@ -1637,6 +1641,10 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial }) {
         {!bw && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} step={2.5} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </>}
     </div>
+    {(cardio && (inclineFits(ex) || Number(c.incline) > 0)) && <div className="row cfgrow" style={{ marginTop: -8, marginBottom: 18 }}>
+      <Stepper label={t('Incline (%)')} value={c.incline || 0} step={INCLINE_STEP}
+        onChange={v => setC(x => ({ ...x, incline: clampIncline(v) || 0 }))} />
+    </div>}
     {c.intensifier?.type === 'restpause' && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }}>
       {t('Rest-pause always trains as one warm-up set at this rep count, then one rest-pause work set — "Sets" is not used.')}
     </div>}

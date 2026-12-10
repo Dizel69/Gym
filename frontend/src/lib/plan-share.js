@@ -16,6 +16,7 @@ import { t, exerciseNameFor } from './i18n-core.js'
 import { convertWeight } from './units.js'
 import { MUSCLES, inMuscleOrder } from './muscles.js'
 import { cleanBackups } from './routine-backups.js'
+import { clampIncline } from './incline.js'
 
 const PLAN_FMT = 1
 const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0]   // every getDay() index; only the reader's own
@@ -68,6 +69,7 @@ function cleanEx(e) {
   if (mode === 'cardio') {
     if (e.min != null) o.min = e.min
     if (e.speed != null) o.speed = e.speed
+    if (Number(e.incline) > 0) o.incline = clampIncline(e.incline)
   } else if (mode === 'time') {
     // Written out even though 'reps' is the fallback for a non-cardio id: a plan file that
     // dropped the mode would turn a 45-second plank into a 45-rep one at the other end.
@@ -229,6 +231,9 @@ export function parsePlan(raw, destinationUnit = 'kg') {
       const rest = cleanRestSec(e.restSec)
       const warmRest = cleanRestSec(e.warmupRestSec)
       const { warmupSets, intensifier, restSec, warmupRestSec, ...passthrough } = e
+      const grade = clampIncline(passthrough.incline)
+      if (grade > 0) passthrough.incline = grade
+      else delete passthrough.incline
       return convertedExercise({ ...passthrough, ...(warm ? { warmupSets: warm } : {}), ...(intens ? { intensifier: intens } : {}), ...(rest ? { restSec: rest } : {}), ...(warmRest ? { warmupRestSec: warmRest } : {}) }, sourceUnit || destination, destination)
     })
   }))
@@ -311,7 +316,7 @@ function scheme(e, unit, restDefault) {
   const rest = e.restSec > 0 ? e.restSec : (restDefault > 0 ? restDefault : 0)
   const restBit = rest ? ` · ${t('rest {0}s', rest)}` : ''
   if (mode === 'cardio') {
-    const body = `${e.min || 20} min @ ${fmtNum(e.speed || 8)} km/h`
+    const body = `${e.min || 20} min @ ${fmtNum(e.speed || 8)} km/h` + (Number(e.incline) > 0 ? ' · ' + t('{0}% incline', fmtNum(e.incline)) : '')
     return (sets > 1 ? `${sets} × ${body}` : body) + restBit
   }
   let s = mode === 'time' ? `${sets} × ${fmtSec(e.sec || 45)}` : `${sets} × ${e.reps ?? 10}`
