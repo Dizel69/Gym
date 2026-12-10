@@ -23,6 +23,7 @@ import { appIconState, setAppIcon } from '../lib/app-icon.js'
 import { forgetCoach } from '../lib/coach-api.js'
 import { ConnectSheet } from './MobileOnboarding.jsx'
 import { starterPlanSheet, confirmSheet, importFromApp, importFromHevy, equipmentProfileSheet, menuSheet, askAddDeviceData } from '../sheets.jsx'
+import { csvExportSheet } from '../components/CsvExportSheet.jsx'
 import Icon from '../components/Icon.jsx'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.jsx'
 import { reviewYears, yearReview } from '../lib/year-review.js'
@@ -633,6 +634,9 @@ export default function Settings() {
         accessory="chevron" onClick={importFromHevy} />
       <Row icon="upload" iconTint="var(--blue)" data-tour="data-import" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
       <Row icon="download" iconTint="var(--blue)" data-tour="data-export" title={t('Export backup (JSON)')} accessory="chevron" onClick={doExport} />
+      <Row icon="list" iconTint="var(--blue)" title={t('Export as spreadsheet (CSV)')}
+        subtitle={t('The whole journal as a table. The backup file is separate.')}
+        accessory="chevron" onClick={csvExportSheet} />
       {MOBILE && <Row icon="history" iconTint="var(--blue)" data-tour="data-auto" title={t('Auto-backup on changes')}
         subtitle={t('Saves a dated copy to the Documents folder after finishing a workout or editing a routine — point a sync app at it, or copy it out by hand.')}>
         <Switch checked={!!S.autoBackup} onChange={v => update(s => { s.autoBackup = v })} />
