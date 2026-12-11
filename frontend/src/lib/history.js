@@ -118,7 +118,7 @@ export function setLabel(id, s, cfg, bands) {
   // A set saved by an older build carries no target with it; the set's own fields still say what
   // it was — seconds for a timed set, minutes for cardio — so those are not read back as "0 reps".
   if (!cfg && !(s.r > 0)) { if (s.min > 0 || s.speed > 0) mode = 'cardio'; else if (s.sec > 0) mode = 'time' }
-  if (mode === 'cardio') return `${s.min || 0} min @ ${fmtNum(s.speed || 0)} km/h` + (Number(s.incline) > 0 ? ' · ' + t('{0}% incline', fmtNum(s.incline)) : '')
+  if (mode === 'cardio') return `${s.min || 0} min @ ${fmtNum(s.speed || 0)} km/h` + (Number(s.incline) > 0 ? ' · ' + t('{0}% incline', fmtNum(s.incline)) : '') + effortTail(s)
   if (mode === 'time') return fmtSec(s.sec) + (s.w > 0 ? ` · ${fmtNum(s.w)}` : '')
   const bw = isBw({ ...c, id: c.id ?? id })
   // One side's "weight×reps" (or bodyweight "reps" / "+belt × reps"), the same shape a whole

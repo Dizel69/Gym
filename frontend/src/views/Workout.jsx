@@ -28,6 +28,7 @@ import { MUSCLE_NAME } from '../lib/muscles.js'
 import { setTrendOn, setTrendsFor, historyBefore, trendGlyph, trendLabel } from '../lib/set-trend.js'
 import { entryRecords, liveRecordsOn, recordBaseline } from '../lib/set-records.js'
 import { RecordMark } from '../components/SetRecord.jsx'
+import CardioEffortChip from '../components/CardioEffortChip.jsx'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { nextAutoHold } from '../lib/auto-hold.js'
 import { editChangesNothing } from '../lib/session-edit.js'
@@ -184,9 +185,9 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
   const col2 = cardio ? { f: 'speed', step: 0.5, dec: true, hd: t('Speed (km/h)') }
     : timed ? ((bw && !added) ? null : loadCol)
       : (bw && !added) ? null : repCol
-  // Effort (RIR or RPE, whichever the profile logs) only makes sense for weighted rep sets,
-  // not cardio/timed holds, and is opt-in since it adds a third stepper to every row. `opt`
-  // because an unlogged effort is not the same as 0 — RIR 0 says the set went to failure.
+  // Effort (RIR or RPE, whichever the profile logs) is a column on weighted rep sets, and
+  // opt-in. Cardio is rated too, but not in that column: the third one is the treadmill
+  // grade, and a run is RPE only, as a button under the row. An unlogged effort is not 0.
   const kind = effortOf(S)
   const eff = EFFORT[kind]
   // Cardio's third column is the treadmill grade, on the machines that have one and on any
@@ -275,6 +276,7 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
       actions: [
         !warm && mode === 'reps' && !isRestPauseSet(s) && { icon: 'arrowDown', label: t('Drop set'), sub: t('+ Drop'), onClick: () => addDropRow(i) },
         !warm && mode === 'reps' && !isDropSet(s) && { icon: 'bolt', label: t('Rest-pause burst'), sub: t('+ Burst'), onClick: () => addBurstRow(i) },
+        !warm && cardio && eff && { icon: 'gauge', label: t('How hard it felt'), sub: s.rpe != null ? t('RPE {0}', fmtNum(s.rpe)) : t('Not rated yet'), onClick: () => effortPickerSheet('rpe', s.rpe ?? null, nv => onField(i, 'rpe', nv), { cardio: true }) },
         { icon: 'timer', label: t('Tempo'), sub: s.tempo || entry.target?.tempo || undefined, onClick: () => useUI.getState().openSheet(close => <TempoEditor entryIdx={entryIdx} setIdx={i} close={close} />) },
         { icon: 'link', label: t('Bands'), sub: setBandsOf(s).length ? bandText(setBandsOf(s), bandsOf(S)) : undefined, onClick: () => useUI.getState().openSheet(close => <BandPicker entryIdx={entryIdx} setIdx={i} exerciseId={entry.id} close={close} />) },
         { icon: 'trash', label: t('Remove this set'), danger: true, disabled: entry.sets.length <= 1, onClick: () => onRemoveSetAt(i) },
@@ -498,6 +500,9 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
             <Check checked={s.done} data-tour={lead ? 'tick' : undefined} onChange={() => onToggle(i)} />
           </div>
           )}
+          {cardio && eff && !warm && <div className="cardio-eff-line">
+            <CardioEffortChip value={s.rpe ?? null} onOpen={() => effortPickerSheet('rpe', s.rpe ?? null, nv => onField(i, 'rpe', nv), { cardio: true })} />
+          </div>}
           {recs?.[i]?.length > 0 && <RecordMark kinds={recs[i]} assisted={recBase.assisted} />}
           {(s.note || '').trim() && <button type="button" className="setnote" onClick={() => openSetMenu(s, i)}>{s.note}</button>}
           {/* Drop-sets and rest-pause bursts extend this same row — no long rest, no new set.

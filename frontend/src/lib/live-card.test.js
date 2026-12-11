@@ -57,6 +57,17 @@ describe('live card text', () => {
     expect(card.actions.map(a => a.id)).toEqual(['log', 'pause'])
   })
 
+  it('adds the cardio rating when the set has one', () => {
+    const card = liveCardModel({
+      name: 'Run',
+      set: { min: 20, speed: 8, rpe: 7 },
+      cfg: { mode: 'cardio' },
+      done: 0,
+      total: 1,
+    })
+    expect(card.body).toContain('RPE 7')
+  })
+
   it('shows metres and the load for a carry', () => {
     const card = liveCardModel({
       name: 'Farmers walk',

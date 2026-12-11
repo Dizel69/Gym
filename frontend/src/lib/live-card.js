@@ -66,6 +66,7 @@ function cardioLine(set, cfg) {
   let line = `${fmtNum(min)} min @ ${fmtNum(speed)} km/h`
   const inc = Number(set?.incline ?? cfg?.incline)
   if (Number.isFinite(inc) && inc > 0) line += ` · ${fmtNum(inc)}%`
+  if (set?.rpe != null) line += ` · RPE ${fmtNum(set.rpe)}`
   return line
 }
 

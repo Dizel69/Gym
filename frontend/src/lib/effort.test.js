@@ -205,6 +205,9 @@ describe('EFFORT_BANDS / EFFORT_PRESETS', () => {
       expect(p.color).toMatch(/^var\(--/)
       expect(typeof p.feel).toBe('string')
       expect(p.feel.length).toBeGreaterThan(0)
+      expect(typeof p.cardioFeel).toBe('string')
+      expect(p.cardioFeel.length).toBeGreaterThan(0)
+      expect(p.cardioFeel).not.toBe(p.feel)
     }
   })
 })

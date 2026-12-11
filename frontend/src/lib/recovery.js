@@ -1,6 +1,7 @@
 import { EXIDX } from './exercises.js'
 import { MUSCLES, musclesOf } from './muscles.js'
 import { isWarmupRow, dropsOf } from './workout-model.js'
+import { rirOf, HARD_RIR } from './effort.js'
 
 // A "normal" hard session for one muscle, in primary-set equivalents. The saturation curve
 // 1 - exp(-stimulus / REF) maps any session size onto [0,1) so volume raises the starting
@@ -12,6 +13,15 @@ export const FATIGUE_MIN_SESSIONS = 3  // smoothing horizon for the causal per-m
 export const FATIGUE_SCAN_MS = 30 * 24 * 60 * 60 * 1000
 export const BODYWEIGHT_REF_LOAD = 75  // kg assumed for bodyweight exercises when no load is logged
 export const CARDIO_TONNAGE_PER_MIN = 50  // duration proxy for cardio/timed work
+// An easy rated run counts less than an unrated one. Unrated and hard (at or under HARD_RIR)
+// stay at full credit: a walk with no rating used to count as a hard set, and still does.
+const CARDIO_EASY_FLOOR = 0.3
+export function cardioEffortScale(set) {
+  const rir = rirOf(set)
+  if (rir == null || !Number.isFinite(rir) || rir <= HARD_RIR) return 1
+  if (rir >= 6) return CARDIO_EASY_FLOOR
+  return 1 - (1 - CARDIO_EASY_FLOOR) * (rir - HARD_RIR) / (6 - HARD_RIR)
+}
 
 // Preserve the shipped set-count signal when a completed custom/imported exercise has no load.
 // Two such sets therefore retain the old 1 - exp(-2 / 3) starting-fatigue reading.
@@ -203,7 +213,7 @@ function extraTonnage(ex, entry, set, workout, oneRm, opts = {}) {
 // 1RM history stay unweighted (duration proxies, or intensity 1 for the first sessions).
 function setTonnage(ex, entry, set, workout, oneRm, opts = {}) {
   if (ex?.bp === 'cardio') {
-    return Math.max(set?.min || 0, (set?.sec || 0) / 60) * CARDIO_TONNAGE_PER_MIN
+    return Math.max(set?.min || 0, (set?.sec || 0) / 60) * CARDIO_TONNAGE_PER_MIN * cardioEffortScale(set)
   }
   if (set?.sec != null && set?.r == null) {
     return (set.sec / 60) * CARDIO_TONNAGE_PER_MIN

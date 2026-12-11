@@ -80,14 +80,15 @@ describe('importing effort from another app', () => {
     expect(setLabel('0025', s)).toBe('60×10 (RIR 2)')
   })
 
-  it('puts no effort on a cardio row', () => {
-    // a treadmill row has no third stepper to show it in
-    const p = rows('Date,Exercise,Distance,Distance Unit,Time,RPE',
-      '2026-01-12,Running,5,km,00:30:00,7')
+  it('keeps the RPE on a cardio row and ignores an RIR beside it', () => {
+    const p = rows('Date,Exercise,Distance,Distance Unit,Time,RPE,RIR',
+      '2026-01-12,Running,5,km,00:30:00,7,2')
     const s = setsOf(p)[0]
     expect(s.min).toBe(30)
-    expect('rpe' in s).toBe(false)
-    expect(p.rpeSets).toBe(0)
+    expect(s.rpe).toBe(7)
+    expect('rir' in s).toBe(false)
+    expect(p.rpeSets).toBe(1)
+    expect(setLabel('x', s, { mode: 'cardio' })).toBe('30 min @ 10 km/h (RPE 7)')
   })
 
   it('leaves a file without any rating column exactly as it was', () => {

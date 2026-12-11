@@ -106,7 +106,7 @@ export function workoutRows(S, { from = null, to = null } = {}) {
           }
           if (cardio(x) || (!side && cardio(s))) {
             const src = cardio(x) ? x : s
-            push([no, type, side, '', unit, '', '', '', distanceKm(src), n(Math.round((Number(src.min) || 0) * 60)), src.incline != null ? n(src.incline) : ''], setNote)
+            push([no, type, side, '', unit, '', ...effort(src), distanceKm(src), n(Math.round((Number(src.min) || 0) * 60)), src.incline != null ? n(src.incline) : ''], setNote)
             setNote = ''
             return
           }

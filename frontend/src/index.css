@@ -853,6 +853,22 @@ body.chips-dragging *{cursor:inherit}
   transition:background var(--fast),transform var(--fast),border-color var(--fast);
 }
 .effcell:active{transform:scale(.94)}
+/* Cardio effort sits under the row: the third column is the treadmill grade. */
+.cardio-eff-line{display:flex;padding:0 0 4px 32px;margin-top:-2px}
+.cardio-eff{
+  position:relative;display:inline-flex;align-items:center;gap:5px;height:28px;
+  padding:0 11px 0 9px;border-radius:99px;border:1px solid var(--sep);
+  background:transparent;color:var(--label-2);font-size:13px;font-weight:500;letter-spacing:-.006em;
+}
+.cardio-eff::before{content:'';position:absolute;inset:-6px -2px}
+.cardio-eff .icn{font-size:14px}
+.cardio-eff.on{
+  border-color:var(--eff);color:var(--eff);font-weight:600;
+  background:color-mix(in srgb, var(--eff) 16%, var(--surface-2));
+}
+.cardio-eff:active:not(:disabled){transform:scale(.98)}
+.cardio-eff:disabled{opacity:.45;cursor:default}
+.cardio-eff:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .effcell.is-empty{color:var(--label-2);font-weight:500;font-size:12px;letter-spacing:.02em}
 /* a logged rating becomes a −/value/+ stepper, tinted by its effort band: the band colour
    fills the cell at low opacity (set inline via color-mix), borders it, and colours the value.

@@ -442,10 +442,13 @@ export function parseWorkoutCSV(text, { unit = 'kg' } = {}) {
     const set = isCardio
       ? { min: mins || 0, speed: mins > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
       : { w, r: reps || 0, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
-    // Effort rides along only where the app can show it again: a weighted rep set. A treadmill
-    // row with an RPE would have nowhere to put it. A set is kept on one scale, so a file
-    // carrying both columns is read as RIR — the same precedence setLabel reads them back with.
-    if (!isCardio) {
+    // A lift keeps one scale, and a file carrying both columns is read as RIR — the same
+    // precedence setLabel reads them back with. A run is rated in RPE only: reps in reserve
+    // are not how a treadmill feels.
+    if (isCardio) {
+      const rpe = effortNum(cell(r, 'rpe'), false)
+      if (rpe != null) { set.rpe = rpe; rpeSets++ }
+    } else {
       const rir = effortNum(cell(r, 'rir'), true)
       const rpe = rir == null ? effortNum(cell(r, 'rpe'), false) : null
       if (rir != null) { set.rir = rir; rirSets++ }

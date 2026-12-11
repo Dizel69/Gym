@@ -36,7 +36,7 @@ const state = (extra = {}) => ({
     },
     {
       id: 'w2', d: '2026-03-02', start: at('2026-03-02', 20), end: at('2026-03-02', 20, 40),
-      name: 'Cardio', entries: [{ id: BIKE, sets: [{ min: 22.5, speed: 6.4, incline: 8, done: true }] }],
+      name: 'Cardio', entries: [{ id: BIKE, sets: [{ min: 22.5, speed: 6.4, incline: 8, rpe: 7, done: true }] }],
     },
     { id: 'w3', d: '2026-03-05', start: at('2026-03-05', 7), name: '=HYPERLINK("x")', entries: [{ id: '3593', sets: [{ w: 100, r: 5, done: true, type: 'restpause' }] }] },
   ],
@@ -104,6 +104,8 @@ describe('the workout CSV', () => {
     expect(run[col('distance_km')]).toBe('2.4')
     expect(run[col('incline')]).toBe('8')
     expect(run[col('reps')]).toBe('')
+    expect(run[col('rpe')]).toBe('7')
+    expect(run[col('rir')]).toBe('')
     const hold = body.find(r => r[col('exercise_id')] === HOLD)
     expect(hold[col('seconds')]).toBe('60')
     expect(hold[col('reps')]).toBe('')
@@ -139,6 +141,8 @@ describe('the workout CSV', () => {
     expect(bench.sets.map(s => [s.w, s.r, s.phase])).toEqual([
       [40, 10, 'warmup'], [62.5, 8, undefined], [62.5, 6, undefined],
     ])
+    const bike = back.workouts.flatMap(w => w.entries).find(e => e.id === BIKE)
+    expect(bike.sets[0].rpe).toBe(7)
   })
 })
 

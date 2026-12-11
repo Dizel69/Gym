@@ -245,10 +245,11 @@ describe('logging effort across a session', () => {
     expect(setLabel(LIFT, old)).toBe('60×10 (RIR 2)')
   })
 
-  it('never attaches effort to a mode that has no place for it', () => {
-    // cardio and timed sets have no third stepper, and their labels ignore the field even
-    // if an import or an old file put one there
-    expect(setLabel(CARDIO, { min: 20, speed: 9, rpe: 8 })).toBe('20 min @ 9 km/h')
+  it('prints a cardio rating and still ignores one on a timed hold', () => {
+    // A run is rated in RPE. A hold still has nowhere to show a rating.
+    expect(setLabel(CARDIO, { min: 20, speed: 9, rpe: 8 })).toBe('20 min @ 9 km/h (RPE 8)')
+    expect(setLabel(CARDIO, { min: 20, speed: 9, incline: 4, rpe: 7 })).toBe('20 min @ 9 km/h · 4% incline (RPE 7)')
+    expect(setLabel(CARDIO, { min: 20, speed: 9 })).toBe('20 min @ 9 km/h')
     expect(setLabel(LIFT, { sec: 45, rir: 2 }, { id: LIFT, mode: 'time' })).toBe('0:45')
   })
 })
