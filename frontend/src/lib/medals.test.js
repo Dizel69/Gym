@@ -7,7 +7,7 @@ function month(ym, n, volume, records) {
   return Array.from({ length: n }, (_, i) => ({
     id: ym + '-' + i,
     d: ym + '-' + String(Math.min(i + 1, 28)).padStart(2, '0'),
-    prs: i === 0 ? Array.from({ length: records }, () => '0025') : [],
+    prs: i === 0 ? Array.from({ length: records }, (_, k) => 'ex-' + k) : [],
     entries: [{ id: '0025', sets: [{ w: i === 0 ? volume : 0, r: 1, done: true }] }],
   }))
 }
@@ -19,31 +19,35 @@ describe('medalCase', () => {
     expect(box.champions).toEqual([
       { id: 'workouts', ym: '2026-11', value: 4, tier: 1 },
       { id: 'volume', ym: '2026-11', value: 1000, tier: 1 },
-      { id: 'records', ym: '2026-11', value: 1, tier: 1 },
+      null,
     ])
     expect(box.shelf).toEqual([])
   })
 
-  it('replaces a medal only when the later month is higher, and keeps a shelf medal for a full clear', () => {
+  it('turns gold for the latest month that closed the goal, and a tie is enough', () => {
+    const box = medalCase({
+      workouts: [
+        ...month('2026-10', 4, 10000, 0),
+        ...month('2026-11', 4, 20000, 0),
+      ],
+    }, now)
+    expect(box.champions[0]).toEqual({ id: 'workouts', ym: '2026-11', value: 4, tier: 3 })
+    expect(box.champions[1]).toEqual({ id: 'volume', ym: '2026-11', value: 20000, tier: 3 })
+  })
+
+  it('keeps a shelf medal only when every goal of that month is closed', () => {
     const S = {
       workouts: [
-        ...month('2026-06', 4, 10000, 1),
-        ...month('2026-07', 6, 20000, 3),
-        ...month('2026-08', 8, 35000, 3),
-        ...month('2026-09', 10, 30000, 3),
-        ...month('2026-10', 12, 30000, 3),
-        ...month('2026-11', 15, 32000, 3),
+        ...month('2026-09', 4, 10000, 2),
+        ...month('2026-10', 4, 20000, 2),
+        ...month('2026-11', 6, 12000, 2),
       ],
     }
     const box = medalCase(S, now)
-    expect(box.champions).toEqual([
-      { id: 'workouts', ym: '2026-11', value: 15, tier: 6 },
-      { id: 'volume', ym: '2026-08', value: 35000, tier: 3 },
-      { id: 'records', ym: '2026-07', value: 3, tier: 2 },
-    ])
-    expect(box.shelf.map(medal => medal.ym)).toEqual([
-      '2026-11', '2026-10', '2026-09', '2026-08', '2026-07',
-    ])
+    expect(box.champions[0]).toMatchObject({ id: 'workouts', ym: '2026-11', value: 6, tier: 3 })
+    expect(box.champions[1]).toMatchObject({ id: 'volume', ym: '2026-10', value: 20000, tier: 3 })
+    expect(box.champions[2]).toMatchObject({ id: 'records', ym: '2026-11', value: 2, tier: 3 })
+    expect(box.shelf.map(medal => medal.ym)).toEqual(['2026-10'])
   })
 
   it('leaves the shelf empty when one goal of the month is missed', () => {
@@ -53,7 +57,7 @@ describe('medalCase', () => {
         ...month('2026-11', 12, 10000, 0),
       ],
     }, now)
-    expect(box.champions[0]).toMatchObject({ ym: '2026-11', value: 12, tier: 2 })
+    expect(box.champions[0]).toMatchObject({ ym: '2026-11', value: 12, tier: 3 })
     expect(box.champions[1]).toMatchObject({ ym: '2026-10', value: 20000, tier: 1 })
     expect(box.shelf).toEqual([])
   })

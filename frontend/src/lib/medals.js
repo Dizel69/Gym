@@ -1,8 +1,8 @@
 // Medals are read back from the log, same as the monthly goals. Nothing is stored.
-// The three at the top are the best month so far for workouts, tonnage and records.
-// The first month that has a number already earns the medal. A later month
-// replaces it only when its number is higher. The shelf keeps a medal for every
-// month that cleared every goal it was given. The case is shown once any medal exists.
+// Gold is the latest month that closed that goal, a tie included. Until a month
+// closes it, the medal is bronze and shows the best month so far. The shelf keeps
+// a medal for every month that cleared every goal it was given. The case is shown
+// once any medal exists.
 import { goalsForMonth, monthTotals } from './month-goals.js'
 import { monthKey, shiftMonth } from './year-review.js'
 
@@ -29,25 +29,28 @@ function span(workouts, now) {
 
 export function medalCase(S, now = new Date()) {
   const workouts = S?.workouts || []
-  const held = { workouts: null, volume: null, records: null }
+  const best = { workouts: null, volume: null, records: null }
+  const gold = { workouts: null, volume: null, records: null }
   const shelf = []
   for (const ym of span(workouts, now)) {
     const totals = monthTotals(workouts, ym, S)
     if (totals) {
       for (const id of ORDER) {
         if (!(totals[id] > 0)) continue
-        const prev = held[id]
-        if (!prev || totals[id] > prev.value) {
-          held[id] = { id, ym, value: totals[id], tier: (prev?.tier || 0) + 1 }
-        }
+        const prev = best[id]
+        if (!prev || totals[id] > prev.value) best[id] = { id, ym, value: totals[id], tier: 1 }
       }
     }
     const report = goalsForMonth(S, ym)
-    if (report && report.goals.every(goal => goal.value >= goal.target)) {
-      shelf.push({ ym, month: Number(ym.slice(5, 7)) })
+    if (!report) continue
+    let every = report.goals.length > 0
+    for (const goal of report.goals) {
+      if (goal.value >= goal.target) gold[goal.id] = { id: goal.id, ym, value: goal.value, tier: 3 }
+      else every = false
     }
+    if (every) shelf.push({ ym, month: Number(ym.slice(5, 7)) })
   }
-  const champions = ORDER.map(id => held[id])
+  const champions = ORDER.map(id => gold[id] || best[id])
   if (!shelf.length && champions.every(medal => !medal)) return null
   return { champions, shelf: shelf.reverse() }
 }

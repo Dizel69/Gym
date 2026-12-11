@@ -1569,7 +1569,7 @@ export default {
   'Monthly goals': 'Цели месяца',
   'A game from your past months. Unfinished goals end with the month.': 'Игра по прошлым месяцам. Несделанное кончается вместе с месяцем.',
   'Rewards': 'Награды',
-  'A medal changes when a later month beats it.': 'Медаль меняется, когда следующий месяц её обгоняет.',
+  'Gold is the last month that closed this goal. Bronze is the best month until one does.': 'Золото — последний месяц, который закрыл эту цель. Бронза — лучший месяц, пока такого нет.',
   'Months you cleared': 'Закрытые месяцы',
   'Not yet': 'Ещё нет',
   'Clear every goal in a month and its medal stays here.': 'Закройте все цели месяца — медаль останется здесь.',

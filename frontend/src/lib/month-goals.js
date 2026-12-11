@@ -16,12 +16,43 @@ function volumeOf(w, S) {
   return sessionVolume(w, S)
 }
 
-function tally(rows, S) {
+// The first time an exercise is a record, the log has nothing to beat. That mark
+// stays on the workout. Goals and the records medal count only a later record.
+function repeatCounts(workouts) {
+  const counts = new Map()
+  const seen = new Set()
+  const rows = (workouts || []).filter(w => typeof w?.d === 'string' && w.d.length >= 7)
+  rows.sort((a, b) => {
+    if (a.d < b.d) return -1
+    if (a.d > b.d) return 1
+    const start = (Number(a.start) || 0) - (Number(b.start) || 0)
+    if (start) return start
+    return String(a.id || '').localeCompare(String(b.id || ''))
+  })
+  for (const w of rows) {
+    const ids = []
+    if (Array.isArray(w.prs)) {
+      for (const id of w.prs) {
+        if (id == null || id === '' || ids.includes(id)) continue
+        ids.push(id)
+      }
+    }
+    let n = 0
+    for (const id of ids) {
+      if (seen.has(id)) n++
+      else seen.add(id)
+    }
+    counts.set(w, n)
+  }
+  return counts
+}
+
+function tally(rows, S, counts) {
   let volume = 0
   let records = 0
   for (const w of rows) {
     volume += volumeOf(w, S)
-    if (Array.isArray(w.prs)) records += w.prs.length
+    records += counts.get(w) || 0
   }
   return { workouts: rows.length, volume, records }
 }
@@ -29,15 +60,15 @@ function tally(rows, S) {
 export function monthTotals(workouts, ym, S) {
   const rows = (workouts || []).filter(w => inMonth(w, ym))
   if (!rows.length) return null
-  return tally(rows, S)
+  return tally(rows, S, repeatCounts(workouts))
 }
 
-function pastMonths(workouts, ym, S) {
+function pastMonths(workouts, ym, S, counts) {
   const found = []
   let cursor = shiftMonth(ym, -1)
   for (let i = 0; i < 36 && found.length < LOOKBACK; i++) {
     const rows = workouts.filter(w => inMonth(w, cursor))
-    if (rows.length) found.push(tally(rows, S))
+    if (rows.length) found.push(tally(rows, S, counts))
     cursor = shiftMonth(cursor, -1)
   }
   return found
@@ -50,10 +81,11 @@ function pastMonths(workouts, ym, S) {
  */
 export function goalsForMonth(S, ym) {
   const workouts = S?.workouts || []
-  const past = pastMonths(workouts, ym, S)
+  const counts = repeatCounts(workouts)
+  const past = pastMonths(workouts, ym, S, counts)
   if (!past.length) return null
   const avg = key => past.reduce((sum, month) => sum + month[key], 0) / past.length
-  const current = tally(workouts.filter(w => inMonth(w, ym)), S)
+  const current = tally(workouts.filter(w => inMonth(w, ym)), S, counts)
   const goals = [{ id: 'workouts', target: Math.max(1, Math.round(avg('workouts'))), value: current.workouts }]
   const volume = Math.round(avg('volume'))
   if (volume >= 1) goals.push({ id: 'volume', target: volume, value: current.volume })

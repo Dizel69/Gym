@@ -157,7 +157,7 @@ export default function Rewards({ S }) {
         <h2 style={{ margin: 0 }}>{t('Rewards')}</h2>
         <Icon name="chevronRight" className="chev" />
       </div>
-      <div className="dim small" style={{ marginTop: 2 }}>{t('A medal changes when a later month beats it.')}</div>
+      <div className="dim small" style={{ marginTop: 2 }}>{t('Gold is the last month that closed this goal. Bronze is the best month until one does.')}</div>
       <div className="rewards-top">
         {box.champions.map((medal, i) => {
           const id = medal?.id || ['workouts', 'volume', 'records'][i]

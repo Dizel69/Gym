@@ -7,7 +7,7 @@ function month(ym, n, volume, records) {
   return Array.from({ length: n }, (_, i) => ({
     id: ym + '-' + i,
     d: ym + '-' + String(Math.min(i + 1, 28)).padStart(2, '0'),
-    prs: i === 0 ? Array.from({ length: records }, () => '0025') : [],
+    prs: i === 0 ? Array.from({ length: records }, (_, k) => 'ex-' + k) : [],
     entries: [{
       id: '0025',
       sets: [{ w: i === 0 ? volume : 0, r: 1, done: true }],
@@ -16,6 +16,9 @@ function month(ym, n, volume, records) {
 }
 
 const history = [
+  // July introduces the exercises. Their first records do not count, and July
+  // sits outside the three months November looks at.
+  ...month('2026-07', 4, 1000, 4),
   ...month('2026-08', 12, 40000, 2),
   ...month('2026-09', 16, 60000, 4),
   ...month('2026-10', 14, 50000, 3),
@@ -67,6 +70,21 @@ describe('monthGoals', () => {
       }],
     }, now)
     expect(goals.goals.find(g => g.id === 'volume').target).toBe(500)
+  })
+
+  it('leaves the first record of an exercise out of the goal', () => {
+    const workout = (id, d, prs) => ({
+      id, d, prs,
+      entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }],
+    })
+    const goals = monthGoals({
+      workouts: [
+        workout('o1', '2026-10-01', ['a', 'b', 'c', 'd', 'e']),
+        workout('o2', '2026-10-08', ['a']),
+        workout('n1', '2026-11-03', ['a', 'b', 'f']),
+      ],
+    }, new Date(2026, 11, 11, 12))
+    expect(goals.goals.find(g => g.id === 'records')).toEqual({ id: 'records', target: 2, value: 0 })
   })
 
   it('starts a new game when the month changes', () => {
