@@ -15,6 +15,7 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
       // shape it always was. Without this the whitelist drops both at finish.
       ...(entry.rid ? { rid: entry.rid } : {}),
       ...(entry.noProg === true ? { noProg: true } : {}),
+      ...(entry.deload === true ? { deload: true } : {}),
     }
     const snapshot = typeof snapshotFor === 'function' ? snapshotFor(entry) : null
     if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) && Object.keys(snapshot).length) {
@@ -51,6 +52,8 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
     entries,
     prs,
     ...(allNoProg ? { excludeFromProgression: true } : {}),
+    ...(active.lighter ? { lighter: active.lighter } : {}),
+    ...(active.deload ? { deload: true } : {}),
     ...(sessionNote ? { note: sessionNote } : {}),
   }
 }

@@ -39,6 +39,9 @@ export function buildSessionEntries(st, r) {
   const deload = isDeloadDay(st)
   return (r ? r.ex : []).map(cfg => {
     const off = noProg || deload
+    // A deload week opens on the plan, lighter on purpose. Progression merely off still
+    // opens on what you lifted last time; the plan weight is not moved afterwards.
+    const remember = noProg && !deload
     const plan = off ? { policy: 'off', kind: 'off' } : sessionPrescription(st, cfg, r)
     // The warm-up ramp and the prescription snap to the exercise's own increment (1.25 kg
     // plates exist), not the unit default; a timed exercise's `inc` is seconds, so it keeps the
@@ -46,7 +49,12 @@ export function buildSessionEntries(st, r) {
     const step = sessionLoadStep(st, cfg)
     const pins = Array.isArray(step) ? step : null
     const cfgUse = deload ? { ...cfg, sets: deloadSets(cfg.sets || 1) } : cfg
-    const sets = applyIntensifierPlan(applyPrescription(buildSets(st, cfgUse, { step, useTarget: plan.kind === 'off' }), plan, step), cfgUse, pins)
+    const sets = applyIntensifierPlan(applyPrescription(buildSets(st, cfgUse, {
+      step,
+      useTarget: plan.kind === 'off' && !remember,
+      preferLast: remember,
+      includeOff: remember,
+    }), plan, step), cfgUse, pins)
     paintLastBands(st, cfg, sets)
     const target = { ...cfgUse }
     // The prescription may move target.reps (a double-progression aim, a deload). The line

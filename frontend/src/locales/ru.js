@@ -864,6 +864,7 @@ export default {
   'Exclude from automatic progression': 'Исключить из автоматической прогрессии',
   'Use for planned deloads. Workouts stay in history and statistics.': 'Используйте для плановых разгрузок. Тренировки остаются в истории и статистике.',
   'The next regular target continues from the last included workout.': 'Следующая обычная цель продолжает прогрессию от последней учтённой тренировки.',
+  'While this is on, the workout opens at last time and the plan stays put. A later regular workout continues from the last one that counted.': 'Пока это включено, тренировка открывается на прошлом разе, план не двигается. Обычная потом продолжит с последней учтённой.',
   'Linear progression': 'Линейная прогрессия',
   'Greyskull LP': 'Greyskull LP',
   'Double progression': 'Двойная прогрессия',

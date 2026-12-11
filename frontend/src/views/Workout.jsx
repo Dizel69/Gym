@@ -5,7 +5,7 @@ import { workoutControls } from '../lib/workout-controls.js'
 import { useUI } from '../store/useUI.js'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.js'
 import { usesBar, barWeightFor, plateSplit } from '../lib/bar.js'
-import { lastTimeFor, bestWeightFor, bestWeightForEntry, buildSets, freestyleConfig, defaultConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, stepEffort, capEffort, cascadeWeight, insertWarmupRow, removeRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, sessionVolume } from '../lib/history.js'
+import { lastTimeFor, bestWeightFor, bestWeightForEntry, buildSets, freestyleConfig, defaultConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, stepEffort, capEffort, cascadeWeight, insertWarmupRow, removeRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, sessionVolume, offRemembers } from '../lib/history.js'
 import { fmtNum, capWords, fmtDate, fmtVol, exCount } from '../lib/format.js'
 import { isOn } from '../lib/modules.js'
 import { canHaveStack, ownedWeightsFor, stepOwned } from '../lib/machine-stack.js'
@@ -136,7 +136,7 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
   // "Last time" follows the rep line unless Settings says any session of the exercise
   // counts. A session logged into the past is held against what came before that day.
   const lineReps = Number(cfg.repsTop) > 0 ? Number(cfg.repsTop) : cfg.reps
-  const last = lastTimeFor(historyBefore(S, S.active), entry.id, { ...cfg, reps: lineReps })
+  const last = lastTimeFor(historyBefore(S, S.active), entry.id, { ...cfg, reps: lineReps }, { includeOff: offRemembers(entry, S.active) })
   // Each finished set against the same set last time (upstream #907, lib/set-trend.js).
   const trends = setTrendOn(S) ? setTrendsFor(entry, last) : null
   const trendMark = i => {
@@ -949,7 +949,7 @@ function ActiveWorkout() {
     const row = side ? e?.sets?.[i]?.sides?.[side] : e?.sets?.[i]
     if (!row || row.done || modeAt(idx) !== 'reps') return toggle(idx, i, side)
     const past = historyBefore(live, live.active)
-    const last = lastTimeFor(past, e.id, e.target)
+    const last = lastTimeFor(past, e.id, e.target, { includeOff: offRemembers(e, live.active) })
     const odd = oddValues(row, bestsFor(past.workouts, e.id), {
       unit: live.unit, assisted: isAssisted(e.id), last: lastRowFor(last?.sets, e.sets, i, side),
     })

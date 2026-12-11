@@ -64,6 +64,16 @@ describe('completed workout boundary', () => {
     expect(b.noProg).toBe(true)
   })
 
+  it('keeps a deload and an easier day on the saved workout so last time can skip them', () => {
+    const saved = buildCompletedWorkout({
+      id: 'w', d: '2026-08-08', start: 1, lighter: 'weight', deload: true,
+      entries: [{ id: '0025', noProg: true, deload: true, sets: [{ done: true, w: 40, r: 5 }], target: { sets: 1, reps: 5 } }],
+    })
+    expect(saved.lighter).toBe('weight')
+    expect(saved.deload).toBe(true)
+    expect(saved.entries[0].deload).toBe(true)
+  })
+
   it('derives topW from the highest completed non-warm-up work set, not stale entry data', () => {
     const active = {
       id: 'active-1', d: '2026-08-08', start: 1000,

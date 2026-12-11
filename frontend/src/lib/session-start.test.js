@@ -56,6 +56,36 @@ describe('buildSessionEntries', () => {
     expect(out).toHaveLength(1)
   })
 
+  it('opens an excluded routine at the weight logged last time and leaves the plan alone', () => {
+    const ex = [{ id: '0025', sets: 1, reps: 5, weight: 60 }]
+    const logged = {
+      unit: 'kg', exWeights: { '0025': { w: 60 } }, routines: [],
+      workouts: [{
+        d: '2026-12-01',
+        entries: [{ id: '0025', noProg: true, target: { sets: 1, reps: 5, weight: 60 }, sets: [{ w: 72.5, r: 5, done: true }] }],
+      }],
+    }
+    const [entry] = buildSessionEntries(logged, { id: 'rehab', excludeFromProgression: true, ex })
+    expect(entry.sets.map(s => s.w)).toEqual([72.5])
+    expect(entry.sets.map(s => s.r)).toEqual([5])
+    expect(entry.plan).toEqual({ policy: 'off', kind: 'off' })
+    expect(entry.noProg).toBe(true)
+    expect(ex[0].weight).toBe(60)
+  })
+
+  it('does not open an excluded routine on a later easier day', () => {
+    const ex = [{ id: '0025', sets: 1, reps: 5, weight: 60 }]
+    const logged = {
+      unit: 'kg', exWeights: {}, routines: [],
+      workouts: [
+        { d: '2026-12-01', entries: [{ id: '0025', noProg: true, target: { sets: 1, reps: 5, weight: 60 }, sets: [{ w: 72.5, r: 5, done: true }] }] },
+        { d: '2026-12-08', lighter: 'weight', entries: [{ id: '0025', noProg: true, target: { sets: 1, reps: 5, weight: 40 }, sets: [{ w: 40, r: 5, done: true }] }] },
+      ],
+    }
+    const [entry] = buildSessionEntries(logged, { id: 'rehab', excludeFromProgression: true, ex })
+    expect(entry.sets.map(s => s.w)).toEqual([72.5])
+  })
+
   it('stamps noProg + plan.kind "off" on every entry of an excluded routine, and neither on a normal one', () => {
     const ex = [{ id: '0025', sets: 3, reps: 5, weight: 60 }, { id: '0031', sets: 3, reps: 8, weight: 40 }]
     const excluded = buildSessionEntries(st, { id: 'rehab', excludeFromProgression: true, ex })

@@ -304,21 +304,30 @@ export const lastAnyReps = S => S?.lastAnyReps === true
  * What the workout card calls last time. The rep line stays unless the switch is on,
  * and then the newest session of the exercise counts, whatever its reps were.
  * The rows a session opens with still come from lastEntryFor on the line.
+ * `includeOff` lets a routine with progression turned off remember its own last time.
  */
-export function lastTimeFor(S, exId, cfg) {
-  return lastEntryFor(S, exId, lastAnyReps(S) ? null : cfg)
+export function lastTimeFor(S, exId, cfg, options) {
+  return lastEntryFor(S, exId, lastAnyReps(S) ? null : cfg, options)
 }
 
-export function lastEntryFor(S, exId, cfg) {
+/** A progression-off session should remember last time. A deload or an easier day should not. */
+export function offRemembers(entry, session) {
+  return entry?.noProg === true && entry?.deload !== true && !session?.lighter && !session?.deload
+}
+
+export function lastEntryFor(S, exId, cfg, options = {}) {
+  const includeOff = options.includeOff === true
   const line = cfg && splitsByReps(cfg) ? cfg : null
   for (let i = S.workouts.length - 1; i >= 0; i--) {
     const w = S.workouts[i]
     const en = w.entries.find(e => e.id === exId)
     if (!en) continue
-    // A session that does not count — a planned deload, or a rehab block merged into a real
-    // session — is not "last time" for the next regular prescription: its reps and durations
-    // must not seed the rows any more than its weight seeds the progression.
-    if (entryExcluded(w, en)) continue
+    // A session that does not count — a planned deload, a one-off easier day, or a rehab
+    // block merged into a real session — is not "last time" for the next regular
+    // prescription. A routine whose progression is simply off still is: the next time
+    // that routine opens, it should come back at the weight you actually lifted.
+    const paused = w.lighter || w.deload || en.deload === true || en.lighter
+    if (entryExcluded(w, en) && (!includeOff || paused)) continue
     // A different rep target is a different line. Callers that pass no plan still see the
     // latest session of the exercise, which is what "last time" on the exercise page means.
     if (line && !entryOnLine(en, line)) continue
@@ -474,13 +483,13 @@ export const MAX_PLANNED_WARMUPS = 5
 function buildWorkSets(S, cfg, options = {}) {
   const preferLast = !!options.preferLast
   const useTarget = !!options.useTarget
-  // `lastEntryFor` now skips any entry that does not count — a planned deload, or a rehab
-  // block merged into a real session (entryExcluded) — so the rows seed from the last
-  // *counting* session without this function pre-filtering the history itself.
-  // Planned loaded work also skips other rep lines. Freestyle (`preferLast`) still reproduces
-  // the latest session of the exercise, whichever target it was.
+  const includeOff = !!options.includeOff
+  // The default skips a session that does not count, so a deload cannot become the next
+  // regular weight. `includeOff` is the progression-off routine: it remembers its own last
+  // time, and it stays on the rep line instead of borrowing another scheme's weight.
   const split = splitsByReps(cfg)
-  const last = lastEntryFor(S, cfg.id, !preferLast && split ? cfg : null)
+  const line = split && (!preferLast || includeOff) ? cfg : null
+  const last = lastEntryFor(S, cfg.id, line, { includeOff })
   const n = Math.max(1, cfg.sets || 1)
   const mode = modeOf(cfg)
   const sets = []

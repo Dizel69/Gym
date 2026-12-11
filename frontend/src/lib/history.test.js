@@ -1210,6 +1210,20 @@ describe('lastEntryFor / buildSets skip a noProg entry', () => {
     const S = { workouts: [wk('2026-01-01', 60, 8), wk('2026-01-05', 140, 3, { noProg: true })] }
     expect(bestWeightFor(S, LIFT2)).toBe(140)
   })
+
+  it('remembers a progression-off session when asked, and still skips a deload or an easier day', () => {
+    const S = { workouts: [
+      wk('2026-01-01', 60, 8),
+      wk('2026-01-05', 72.5, 5, { noProg: true }),
+      wk('2026-01-08', 40, 5, { noProg: true, deload: true }),
+      { d: '2026-01-10', lighter: 'weight', entries: [{ id: LIFT2, noProg: true, target: { sets: 1, reps: 5, weight: 30 }, sets: [{ w: 30, r: 5, done: true }] }] },
+    ] }
+    expect(lastEntryFor(S, LIFT2).d).toBe('2026-01-01')
+    expect(lastEntryFor(S, LIFT2, null, { includeOff: true }).d).toBe('2026-01-05')
+    expect(lastTimeFor(S, LIFT2, null, { includeOff: true }).sets[0].w).toBe(72.5)
+    expect(buildSets({ ...S, exWeights: { [LIFT2]: { w: 60 } } }, { id: LIFT2, sets: 1, reps: 5, weight: 60 }, { preferLast: true, includeOff: true }))
+      .toEqual([{ w: 72.5, r: 5, done: false }])
+  })
 })
 
 describe('per-side volume and legacy timed sets (QA round 2026-09-12)', () => {

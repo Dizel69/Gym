@@ -454,7 +454,7 @@ export default function RoutineEdit() {
     </div>
     <div className="small dim" style={{ margin: '-10px 2px 16px' }}>
       {r.excludeFromProgression
-        ? t('The next regular target continues from the last included workout.')
+        ? t('While this is on, the workout opens at last time and the plan stays put. A later regular workout continues from the last one that counted.')
         : t('Applies to every exercise in this routine that does not set its own rule.')}
     </div>
 
