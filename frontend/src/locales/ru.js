@@ -2108,4 +2108,5 @@ export default {
   "Rate it": "Оценить",
   "RPE {0}": "RPE {0}",
   "Not rated yet": "Ещё не оценено",
+  "Charts:": "Показатели в графике:",
 }

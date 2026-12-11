@@ -6,7 +6,7 @@ import { lastBW, streakWeeks, setLabel, modeOf, effortOf, metricModeForEntry, me
 import { isOn } from '../lib/modules.js'
 import { fmtNum, fmtDate, fmtVol, fmtDur, todayISO, weekStartOf } from '../lib/format.js'
 import { t, exerciseNameFor, getLang } from '../lib/i18n.js'
-import { bwSheet, goalSheet, calendarSheet, workoutDetailSheet, exerciseHistorySheet, exerciseDetailSheet, WorkoutRow, bwDeltaColor } from '../sheets.jsx'
+import { calendarSheet, workoutDetailSheet, exerciseHistorySheet, exerciseDetailSheet, WorkoutRow, bwDeltaColor } from '../sheets.jsx'
 import LineChart from '../components/LineChart.jsx'
 import Heatmap from '../components/Heatmap.jsx'
 import Icon from '../components/Icon.jsx'
@@ -27,7 +27,8 @@ import {
   hasEffort, displayScale, scaleName, toScale, avgRir, effortSummary, effortWeeks,
   effortHistogram, isHardSet, HARD_RIR
 } from '../lib/effort.js'
-import { Button, Segmented, SelectRow } from '../components/ui.jsx'
+import { Button, Segmented, SelectRow, Row } from '../components/ui.jsx'
+import { useUI } from '../store/useUI.js'
 import { exerciseTimeRows } from '../lib/exercise-time.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { isWarmupRow } from '../lib/workout-model.js'
@@ -293,34 +294,16 @@ function EffortCard({ S }) {
   </div>
 }
 
-// Stats = the analytics hub: all charts, progress and history live here.
-export default function Stats() {
-  const nav = useNavigate()
+// Exercise progress and the effort chart open from the row at the bottom of Stats.
+// Body weight stays on Home.
+function ExerciseProgress() {
   const S = useStore(s => s.S)
-  const [range, setRange] = useState(90)
-  const [timeWin, setTimeWin] = useState(30)
   const [exId, setExId] = useState(null)
   const [exMetric, setExMetric] = useState('top')
   const [relBasis, setRelBasis] = useState('e1rm')
-  const now = Date.now()
   const kind = displayScale(S)
   const hd = scaleName(kind)
-
-  const timeRows = useMemo(
-    () => exerciseTimeRows(S.workouts, timeWin ? now - timeWin * 86400000 : 0).slice(0, 8),
-    [S.workouts, timeWin, now],
-  )
-  const timeLabel = ms => {
-    const sec = Math.round((Number(ms) || 0) / 1000)
-    return sec < 60 ? t('{0} s', sec) : fmtDur(ms)
-  }
-  const bwPts = S.bodyweight.filter(b => range === 0 || (b.t || new Date(b.d).getTime()) > now - range * 86400000)
-    .map(b => ({ t: b.t || new Date(b.d).getTime(), y: b.w, d: b.d }))
-  const bw30 = S.bodyweight.filter(b => (b.t || new Date(b.d).getTime()) > now - 30 * 86400000)
-  const bwDelta30 = bw30.length > 1 ? bw30[bw30.length - 1].w - bw30[0].w : null
   const workouts = S.workouts
-  const monthW = workouts.filter(w => String(w.d || '').slice(0, 7) === todayISO().slice(0, 7)).length
-
   const entryOf = id => workouts.flatMap(w => w.entries).find(e => e.id === id)
   const listOf = value => Array.isArray(value) ? value : value == null || value === '' ? [] : [value]
   const firstAvailable = (...values) => {
@@ -484,48 +467,9 @@ export default function Stats() {
     else setExMetric(v)
   }
 
-  if (medalPreviewOn()) return <MedalGallery />
-
-  return <>
-    <div className="hdr"><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
-      <button className="iconbtn" data-tour="stats-history" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button></div>
-
-    <div className="tiles" data-tour="stats-tiles">
-      <div className="tile"><div className="l"><Icon name="dumbbell" />{t('Workouts')}</div><div className="v">{workouts.length}</div></div>
-      <div className="tile"><div className="l"><Icon name="calendar" />{t('This month')}</div><div className="v">{monthW}</div></div>
-      {isOn(S, 'motivation') && <div className="tile"><div className="l"><StreakFlame />{t('Week streak')}</div><div className="v">{streakWeeks(S)}</div></div>}
-      {isOn(S, 'body') && <div className="tile"><div className="l"><Icon name="scale" />{t('Weight 30d')}</div><div className="v" style={{ fontSize: 22, color: bwDelta30 === null ? 'inherit' : bwDeltaColor(bwDelta30, (lastBW(S) || {}).w || 0) }}>{bwDelta30 === null ? '—' : (bwDelta30 > 0 ? '+' : '') + fmtNum(bwDelta30) + ' ' + S.unit}</div></div>}
-
-    </div>
-
-    <div className="card">
-      <h2>{t('Activity — last 12 months')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {t('by time trained')}</span></h2>
-      <Heatmap S={S} onDay={iso => { const ws = workouts.filter(w => w.d === iso); if (ws.length === 1) workoutDetailSheet(ws[0]); else if (ws.length) calendarSheet(iso) }} />
-    </div>
-
-    {workouts.length > 0 && <MuscleBalance S={S} />}
-    <WeeklySetsCard />
-    <StrengthLevelsCard S={S} onOpen={id => exerciseDetailSheet(EXIDX[id] || { id })} />
-    <MonthStatsCard />
-    {hasEffort(S) && isOn(S, 'effort') && <EffortCard S={S} />}
-
-    <div className="cols">
-      {isOn(S, 'body') && <div className="card">
-        <div className="row between bw-head" style={{ marginBottom: 8 }}>
-          <h2 style={{ margin: 0 }}>{t('Body weight')}</h2>
-          <div className="row" style={{ gap: 8 }}>
-            <Button size="sm" icon="target" style={S.targetW ? { color: 'var(--yellow)' } : undefined} onClick={goalSheet}>{S.targetW ? fmtNum(S.targetW) : t('Goal')}</Button>
-            <Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>
-            <Button size="sm" variant="ghost" data-tour="stats-measure" onClick={() => nav('/measurements')}>{t('Measurements')}</Button>
-          </div>
-        </div>
-        <Segmented className="seg-range" value={range} onChange={setRange}
-          options={[{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
-        <div className="chart"><LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} /></div>
-      </div>}
-
+  return (
       <div className="card">
-        <h2 data-tour="stats-records">{t('Exercise progress')}</h2>
+        <h2>{t('Exercise progress')}</h2>
         {exHist.length ? <>
           <div className="sect-b" style={{ marginBottom: 10 }}>
             <SelectRow title={t('Exercise')} sheetTitle={t('Exercise progress')} value={curEx} onChange={setExId} stackedValue
@@ -562,8 +506,71 @@ export default function Stats() {
           </div>}
         </> : <div className="muted small">{t('Finish your first workout to see progress curves here.')}</div>}
       </div>
+  )
+}
+
+function ChartsSheet() {
+  const S = useStore(s => s.S)
+  const effortOn = hasEffort(S) && isOn(S, 'effort')
+  const [which, setWhich] = useState('progress')
+  return <>
+    <h3 style={{ marginBottom: 8 }}>{t('Charts:')}</h3>
+    {effortOn && <Segmented className="seg-range" value={which} onChange={setWhich}
+      options={[{ value: 'progress', label: t('Exercise progress') }, { value: 'effort', label: t('Effort') }]} />}
+    {which === 'effort' && effortOn ? <EffortCard S={S} /> : <ExerciseProgress />}
+  </>
+}
+
+// Stats = the analytics hub: progress and history live here. The charts open from the bottom row.
+export default function Stats() {
+  const nav = useNavigate()
+  const S = useStore(s => s.S)
+  const [timeWin, setTimeWin] = useState(30)
+
+  const now = Date.now()
+
+  const timeRows = useMemo(
+    () => exerciseTimeRows(S.workouts, timeWin ? now - timeWin * 86400000 : 0).slice(0, 8),
+    [S.workouts, timeWin, now],
+  )
+  const timeLabel = ms => {
+    const sec = Math.round((Number(ms) || 0) / 1000)
+    return sec < 60 ? t('{0} s', sec) : fmtDur(ms)
+  }
+  const bw30 = S.bodyweight.filter(b => (b.t || new Date(b.d).getTime()) > now - 30 * 86400000)
+  const bwDelta30 = bw30.length > 1 ? bw30[bw30.length - 1].w - bw30[0].w : null
+  const workouts = S.workouts
+  const monthW = workouts.filter(w => String(w.d || '').slice(0, 7) === todayISO().slice(0, 7)).length
+
+  const nameOf = id => {
+    if (EXIDX[id]) return exerciseNameFor(EXIDX[id])
+    const entry = workouts.flatMap(w => w.entries).find(e => e.id === id)
+    return entry?.muscleSnapshot?.n || entry?.n || id
+  }
+
+  if (medalPreviewOn()) return <MedalGallery />
+
+  return <>
+    <div className="hdr"><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
+      <button className="iconbtn" data-tour="stats-history" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button></div>
+
+    <div className="tiles" data-tour="stats-tiles">
+      <div className="tile"><div className="l"><Icon name="dumbbell" />{t('Workouts')}</div><div className="v">{workouts.length}</div></div>
+      <div className="tile"><div className="l"><Icon name="calendar" />{t('This month')}</div><div className="v">{monthW}</div></div>
+      {isOn(S, 'motivation') && <div className="tile"><div className="l"><StreakFlame />{t('Week streak')}</div><div className="v">{streakWeeks(S)}</div></div>}
+      {isOn(S, 'body') && <div className="tile"><div className="l"><Icon name="scale" />{t('Weight 30d')}</div><div className="v" style={{ fontSize: 22, color: bwDelta30 === null ? 'inherit' : bwDeltaColor(bwDelta30, (lastBW(S) || {}).w || 0) }}>{bwDelta30 === null ? '—' : (bwDelta30 > 0 ? '+' : '') + fmtNum(bwDelta30) + ' ' + S.unit}</div></div>}
+
     </div>
 
+    <div className="card">
+      <h2>{t('Activity — last 12 months')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {t('by time trained')}</span></h2>
+      <Heatmap S={S} onDay={iso => { const ws = workouts.filter(w => w.d === iso); if (ws.length === 1) workoutDetailSheet(ws[0]); else if (ws.length) calendarSheet(iso) }} />
+    </div>
+
+    {workouts.length > 0 && <MuscleBalance S={S} />}
+    <WeeklySetsCard />
+    <StrengthLevelsCard S={S} onOpen={id => exerciseDetailSheet(EXIDX[id] || { id })} />
+    <MonthStatsCard />
     <div className="card">
       <h2>{t('Time per exercise')}</h2>
       <div className="small dim" style={{ margin: '-4px 0 8px' }}>{t('Average per workout, rest included.')}</div>
@@ -584,5 +591,10 @@ export default function Stats() {
     </>}
 
     {isOn(S, 'motivation') && <Rewards S={S} />}
+    <div className="list" style={{ marginTop: 14 }}>
+      {isOn(S, 'body') && <Row icon="ruler" title={t('Measurements')} accessory="chevron" data-tour="stats-measure" onClick={() => nav('/measurements')} />}
+      <Row icon="chart" title={t('Charts:')} accessory="chevron" data-tour="stats-records"
+        onClick={() => useUI.getState().openSheet(() => <ChartsSheet />)} />
+    </div>
   </>
 }

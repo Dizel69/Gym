@@ -346,17 +346,20 @@ describe('Stats exercise progress picker', () => {
     await mountStats()
     expect(EXIDX[LEGACY_SNAPSHOT_ID]).toBeUndefined()
 
+    const open = [...container.querySelectorAll('button')].find(button => button.textContent.includes('Charts:'))
+    await click(open)
     const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
     const selector = [...card.querySelectorAll('button')].find(button => button.querySelector('.lrow-t')?.textContent.trim() === 'Exercise')
     await click(selector)
 
     const modal = document.querySelector('#modal-root')
     const input = modal.querySelector('input')
+    const sheet = input.closest('.sheet')
     expect(input).toBeTruthy()
     expect(input.getAttribute('aria-label')).toBe('Search…')
     expect(input.getAttribute('placeholder')).toBe('Search…')
-    expect(modal.querySelector('.picker-search')).toBeTruthy()
-    const optionButtons = () => [...modal.querySelectorAll('.sect-b button')]
+    expect(sheet.querySelector('.picker-search')).toBeTruthy()
+    const optionButtons = () => [...sheet.querySelectorAll('.sect-b button')]
     const initialOptionCount = optionButtons().length
     expect(initialOptionCount).toBe(3)
     expect(modal.textContent).toContain('Legacy shoulder press')
@@ -371,7 +374,6 @@ describe('Stats exercise progress picker', () => {
 
     // A focused search can leave a newly narrowed result below the visual viewport. The
     // correction must advance the sheet's own scroll position, not the page behind it.
-    const sheet = modal.querySelector('.sheet')
     const firstOption = optionButtons()[0]
     Object.defineProperties(sheet, {
       clientHeight: { configurable: true, value: 400 },
@@ -403,13 +405,13 @@ describe('Stats exercise progress picker', () => {
     await click(modal.querySelector('button[aria-label="Clear"]'))
     await setSearch('squat full bárbell')
 
-    expect(modal.textContent).toContain('barbell full squat')
-    expect(modal.textContent).not.toContain('barbell bench press')
+    expect(sheet.textContent).toContain('barbell full squat')
+    expect(sheet.textContent).not.toContain('barbell bench press')
 
-    const matching = [...modal.querySelectorAll('button')].find(button => button.textContent.includes('barbell full squat'))
+    const matching = [...sheet.querySelectorAll('button')].find(button => button.textContent.includes('barbell full squat'))
     await click(matching)
 
-    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(useUI.getState().sheets).toHaveLength(1)
     expect(card.querySelector('.lrow-v').textContent).toContain('barbell full squat')
   })
 })
