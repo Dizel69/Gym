@@ -177,7 +177,7 @@ async function pressProgression(index = 0) {
 }
 
 async function requestDiscard() {
-  const button = container.querySelector('button[aria-label="Discard"]')
+  const button = container.querySelector('button[aria-label="Discard this workout"]')
   expect(button).toBeTruthy()
   await act(async () => { button.dispatchEvent(new dom.Event('click', { bubbles: true })) })
 }

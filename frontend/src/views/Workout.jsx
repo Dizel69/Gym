@@ -1093,7 +1093,7 @@ function ActiveWorkout() {
       confirmSheet({ title: t('Discard changes?'), message: t('Your changes to this workout will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: leaveEdit })
       return
     }
-    confirmSheet({ title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: () => { update(s => { s.active = null }); stopRest(); stopWork(); clearLiveCard(); nav('/home') } })
+    confirmSheet({ title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Reset the workout'), danger: true, onConfirm: () => { update(s => { s.active = null }); stopRest(); stopWork(); clearLiveCard(); nav('/home') } })
   }
 
   toggleRef.current = toggle
@@ -1220,12 +1220,12 @@ function ActiveWorkout() {
 
   return <div className="narrow">
     {/* In list mode the whole session scrolls under the header, so the header (name, clock,
-        set counter, discard/finish, progress) stays pinned — the one thing you want in view
-        while you are somewhere in the middle of a long stack. Cards mode never scrolls far. */}
+        set counter, finish, progress) stays pinned. Discard sits at the bottom, past the
+        finish button, so a scroll or a miss on the check does not reset the session. */}
     <div className={'whdr' + (listMode ? ' stick' : '')} ref={hdrRef}>
     <div className="hdr">
-      <button className="iconbtn" aria-label={t('Discard')} onClick={discardSession}><Icon name="xmark" /></button>
-      <div style={{ textAlign: 'center' }}><div style={{ fontWeight: 600 }}>{A.name}</div><div className="sub">{(A.backfill || editing) ? fmtDate(A.d, true) : <Elapsed start={A.start} />} · {t('{0} sets', done + '/' + total)}</div></div>
+      <span className="whdr-side" aria-hidden="true" />
+      <div className="whdr-name"><div style={{ fontWeight: 600 }}>{A.name}</div><div className="sub">{(A.backfill || editing) ? fmtDate(A.d, true) : <Elapsed start={A.start} />} · {t('{0} sets', done + '/' + total)}</div></div>
       <div className="row" style={{ gap: 4, flex: 'none' }}>
         <button className="iconbtn" data-tour="workout-more" aria-label={t('Workout view')} title={t('Workout view')} onClick={openViewMenu}><Icon name="more" /></button>
         <button className="iconbtn" data-tour="finish" style={{ color: 'var(--acc)' }} aria-label={editing ? t('Save changes') : t('Finish')} onClick={finishWorkout}><Icon name="check" /></button>
@@ -1387,6 +1387,11 @@ function ActiveWorkout() {
         {allDone ? t('Finish workout') : t('Finish workout early · {0} exercises', exDone + '/' + A.entries.length)}
       </button>
     })()}
+    <div className="discard-slot">
+      <button type="button" className="discard-workout" aria-label={editing ? t('Discard the changes') : t('Discard this workout')} onClick={discardSession}>
+        {editing ? t('Discard the changes') : t('Discard this workout')}
+      </button>
+    </div>
     <div className="workout-end-spacer" />
   </div>
 }
