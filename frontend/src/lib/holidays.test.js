@@ -8,14 +8,14 @@ const noon = (y, m, d) => new Date(y, m - 1, d, 12)
 const localDay = ({ date }) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12)
 
 describe('holiday windows', () => {
-  it('keeps New Year from 14 December through 10 January, and the doors only in December', () => {
-    expect(holidayOn(noon(2026, 12, 13))).toBeNull()
-    expect(holidayOn(noon(2026, 12, 14)).id).toBe('newyear')
+  it('keeps New Year from 1 December through 10 January, and the doors only in December', () => {
+    expect(holidayOn(noon(2026, 11, 30))).toBeNull()
+    expect(holidayOn(noon(2026, 12, 1)).id).toBe('newyear')
     expect(holidayOn(noon(2026, 12, 31)).id).toBe('newyear')
     expect(holidayOn(noon(2027, 1, 10)).id).toBe('newyear')
     expect(holidayOn(noon(2027, 1, 11))).toBeNull()
-    expect(adventDays(2026)).toHaveLength(18)
-    expect(adventDays(2026)[0]).toBe('2026-12-14')
+    expect(adventDays(2026)).toHaveLength(31)
+    expect(adventDays(2026)[0]).toBe('2026-12-01')
     expect(adventDays(2026).at(-1)).toBe('2026-12-31')
   })
 

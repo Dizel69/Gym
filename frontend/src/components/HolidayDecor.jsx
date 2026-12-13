@@ -337,9 +337,22 @@ export function HolidayCard({ theme, today }) {
 
 /* ------------------------------------------------------------- advent -- */
 
-// One door a day from 14 to 31 December. A joke, a fact or a small task —
+// One door a day from 1 to 31 December. A joke, a fact or a small task —
 // never advice about training. The solstice door is swapped for its own fact.
 const ADVENT = [
+  ['fact', 'Calendar winter starts on 1 December. The tree is still at the market.'],
+  ['task', 'Look through last year\'s tree ornaments and set aside the ones that cracked.'],
+  ['joke', 'December is a warm-up month. The working sets start after the chimes.'],
+  ['fact', 'The first public Christmas tree in Russia stood at a St Petersburg railway station in 1852.'],
+  ['task', 'Write one line about something this year you are glad you did.'],
+  ['joke', 'A garland that lights up on the first try is a personal record.'],
+  ['fact', 'The New Year mandarin on Russian tables is usually from Abkhazia, picked in November.'],
+  ['task', 'Put one small light in the window this evening. A lamp is enough.'],
+  ['joke', 'In December the gym is quieter: half the regulars are out choosing a tree.'],
+  ['fact', 'The clock on the Spasskaya Tower, the one that strikes the New Year, was started in 1852.'],
+  ['task', 'Name the day you will see someone over the holidays. A plan likes a date.'],
+  ['joke', 'Gift shopping is a carry: pick it up, walk it home, do not set it down in the shop.'],
+  ['fact', 'The first New Year fireworks in Moscow went up over Red Square on 1 January 1700.'],
   ['fact', 'In 1699 Peter I ordered the new year to start on 1 January, and gates to be decorated with spruce, pine and juniper.'],
   ['task', 'Peel a tangerine in one unbroken spiral. If it works, you are ready for the holidays.'],
   ['joke', 'Ded Moroz carries a heavy bag all night and never complains about his lower back. That is technique.'],
@@ -369,7 +382,7 @@ function doorContent(iso) {
     const minutes = dayLength(new Date(y, m - 1, d, 12))
     return ['fact', t('Today is the longest night of the year: in Moscow there is only {0} of daylight. From tomorrow the day starts getting longer.', fmtDaylight(minutes))]
   }
-  const [kind, text] = ADVENT[Number(iso.slice(8)) - 14] || ADVENT[0]
+  const [kind, text] = ADVENT[Number(iso.slice(8)) - 1] || ADVENT[0]
   return [kind, t(text)]
 }
 

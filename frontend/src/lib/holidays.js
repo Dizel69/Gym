@@ -1,5 +1,5 @@
 // Which decoration is up, from the calendar on this device. Nothing is fetched.
-// New Year runs 14 December – 10 January. The doors are only 14–31 December.
+// New Year runs 1 December – 10 January. The doors are only 1–31 December.
 // One day: 23 February, 8 March, 9 May, 12 June, 4 November.
 // Spring is 1–3 May. Halloween is 29–31 October, so a single missed evening
 // does not skip it. The equinoxes and the June solstice are the local calendar day
@@ -77,7 +77,7 @@ function windows(year) {
   const summer = seasonLocal(year, 'june')
   const autumn = seasonLocal(year, 'september')
   return [
-    { id: 'newyear', start: at(year, 12, 14), end: at(year + 1, 1, 10) },
+    { id: 'newyear', start: at(year, 12, 1), end: at(year + 1, 1, 10) },
     { id: 'feb23', start: at(year, 2, 23), end: at(year, 2, 23) },
     { id: 'mar8', start: at(year, 3, 8), end: at(year, 3, 8) },
     { id: 'equinox', turn: 'spring', start: spring, end: spring },
@@ -154,7 +154,7 @@ export function isoOfDate(date) {
 
 export function adventDays(year) {
   const days = []
-  for (let d = 14; d <= 31; d++) days.push(year + '-12-' + String(d).padStart(2, '0'))
+  for (let d = 1; d <= 31; d++) days.push(year + '-12-' + String(d).padStart(2, '0'))
   return days
 }
 
