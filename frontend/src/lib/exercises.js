@@ -210,6 +210,30 @@ export const isVideoSrc = src => /\.(mp4|webm)(\?|$)/i.test(src || '')
 // Cardio exercises log time + speed instead of weight × reps.
 export const isCardio = idOrEx => (typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx)?.bp === 'cardio'
 
+// A plank, a wall sit and a hang are holds: they open on a clock, not on reps.
+// A plank jack, a hanging leg raise and a hang clean keep reps — the name is not enough.
+function holdExercise(ex) {
+  if (!ex || typeof ex !== 'object') return false
+  const s = String(ex.n || '').toLowerCase()
+  if (!s) return false
+  if (s.includes('планк') || s.includes('стульчик')) return true
+  if ((s.includes('удерж') || s.includes('присед') || s.includes('сидя')) && s.includes('стен')) return true
+  if (s === 'вис' || s.startsWith('вис ') || s.startsWith('вис на')) return true
+  if (ex.cat === 'isometric' && /\bplank\b/.test(s)) return true
+  if (/\bwall sit\b/.test(s)) return true
+  if (ex.cat === 'isometric' && (/sit \(wall\)/.test(s) || /wall slide .+ squat hold/.test(s))) return true
+  if (/\bdead hang\b/.test(s) || /\bone handed hang\b/.test(s)) return true
+  if (/\bhandboard\b/.test(s) && /\bhang\b/.test(s)) return true
+  if (/\bhanging\b/.test(s) && (/\bhold\b/.test(s) || /\bl sit\b/.test(s))) return true
+  return false
+}
+
+export function isHold(idOrEx) {
+  if (!idOrEx) return false
+  if (typeof idOrEx === 'string') return holdExercise(EXIDX[idOrEx])
+  return holdExercise(EXIDX[idOrEx.id] || idOrEx)
+}
+
 // Exercises the dataset already knows carry no external load (issue #32) — a quarter of the
 // catalogue. This seeds the `bw` flag on a fresh config so a push-up never asks for a weight
 // nobody was going to enter. It is only the default: the flag lives on the config, so a dip

@@ -2,7 +2,7 @@
 import { todayISO, isoOf, weekKey, weekStartOf, fmtNum } from './format.js'
 import { bandText, knownBands } from './bands.js'
 import { cycleOn, scheduleFor } from './week-cycle.js'
-import { isCardio, isBodyweightEq, isAssisted, betterWeight } from './exercises.js'
+import { isCardio, isHold, isBodyweightEq, isAssisted, betterWeight } from './exercises.js'
 import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, normalizeMode, completedVolumeOf, nextDropWeight, splitBurstReps, makeSideSet, isSideSet, syncSideAggregate } from './workout-model.js'
 import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.js'
 import { isOn } from './modules.js'
@@ -33,7 +33,11 @@ import { t } from './i18n-core.js'
 export function modeOf(cfg) {
   const m = cfg && cfg.mode
   if (m === 'reps' || m === 'time' || m === 'cardio') return m
-  return isCardio(cfg && cfg.id) ? 'cardio' : 'reps'
+  if (isCardio(cfg && cfg.id)) return 'cardio'
+  // A plank, wall sit or hang with no mode of its own opens on the clock.
+  // An explicit reps or time choice still wins, so a saved plan is not rewritten.
+  if (isHold(cfg && cfg.id) || isHold(cfg)) return 'time'
+  return 'reps'
 }
 export const isTimed = cfg => modeOf(cfg) === 'time'
 

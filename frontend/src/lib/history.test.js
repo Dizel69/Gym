@@ -35,6 +35,23 @@ describe('modeOf', () => {
     expect(isTimed({ id: LIFT, mode: 'time' })).toBe(true)
     expect(isTimed({ id: LIFT })).toBe(false)
   })
+
+  it('opens a plank, a wall sit and a hang on the clock, and leaves the moving cousins on reps', () => {
+    expect(modeOf({ id: '0463' })).toBe('time')
+    expect(modeOf({ id: '0734' })).toBe('time')
+    expect(modeOf({ id: '5055' })).toBe('time')
+    expect(modeOf({ id: '1357' })).toBe('time')
+    expect(modeOf({ id: '9045' })).toBe('time')
+    expect(modeOf({ n: 'Планка' })).toBe('time')
+    expect(modeOf({ n: 'Вис на турнике' })).toBe('time')
+    expect(modeOf({ n: 'Удержание у стены' })).toBe('time')
+    expect(modeOf({ id: '3930' })).toBe('reps')
+    expect(modeOf({ id: '0472' })).toBe('reps')
+    expect(modeOf({ id: '1520' })).toBe('reps')
+    expect(modeOf({ n: 'Подъем ног в висе' })).toBe('reps')
+    expect(modeOf({ id: '0463', mode: 'reps' })).toBe('reps')
+    expect(defaultConfig('0463')).toEqual({ sets: 3, sec: 45, weight: 0, mode: 'time', bodyweight: true })
+  })
 })
 
 describe('fmtSec', () => {
