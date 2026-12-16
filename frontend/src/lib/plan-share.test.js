@@ -120,6 +120,14 @@ describe('what survives a shared plan', () => {
     expect('restSec' in roundTrip({ restSec: 0 })).toBe(false)
   })
 
+  it('carries an exercise’s "No timer", and only a real one', () => {
+    expect(roundTrip({ restOff: true })).toMatchObject({ restOff: true })
+    expect('restSec' in roundTrip({ restOff: true })).toBe(false)
+    expect(roundTrip({ restOff: true, restSec: 120 })).toMatchObject({ restSec: 120 })
+    expect('restOff' in roundTrip({ restOff: true, restSec: 120 })).toBe(false)
+    for (const e of [{}, { restOff: false }, { restOff: 'yes' }]) expect('restOff' in roundTrip(e), JSON.stringify(e)).toBe(false)
+  })
+
   it('carries the rest onto the routine mergePlan adds', () => {
     const bundle = parsePlan(JSON.stringify(buildPlanBundle(stateWith({ restSec: 180 }), 'Plan')))
     const s = { routines: [], customEx: [], week: {} }

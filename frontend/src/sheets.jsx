@@ -1565,8 +1565,10 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial }) {
     // Per-exercise rest (issue #10): written only when a positive value was set, so 0 keeps
     // inheriting the global rest timer and a config that never touched it stays the shape it
     // was. Mode-independent — a heavy triple, a plank and a cardio interval all rest.
+    // A positive rest is the newer choice. 0 still means the default timer. "No timer"
+    // is its own flag: a 0 used to mean the default, so it cannot also mean none.
     const restSec = Math.max(0, Math.round(c.restSec) || 0)
-    const withRest = restSec ? { restSec } : {}
+    const withRest = restSec ? { restSec } : c.restOff === true ? { restOff: true } : {}
     const emit = out => onSave({ ...out, ...withBackups(c.subs, ex.id, id => !!EXIDX[id]) })
     if (cardio) {
       const grade = clampIncline(c.incline)
@@ -1683,10 +1685,27 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial }) {
         and a cardio interval all rest — they just do not all want the same break. */}
     <div className="row cfgrow" style={{ marginBottom: 6 }}>
       <Stepper label={t('Rest (s)')} value={c.restSec || 0} step={15} decimal={false}
-        onChange={v => setC(x => ({ ...x, restSec: v }))} />
+        onChange={v => setC(x => {
+          const next = { ...x, restSec: v }
+          if (v > 0) delete next.restOff
+          return next
+        })} />
     </div>
-    <div className="small dim" style={{ marginBottom: 18 }}>
-      {t('Rest after each set of this exercise. Leave at 0 to use your default rest timer.')}
+    <div className="small dim" style={{ marginBottom: 8 }}>
+      {c.restOff === true && !(Number(c.restSec) > 0)
+        ? t('No countdown after this exercise. You go on when you are ready.')
+        : t('Rest after each set of this exercise. Leave at 0 to use your default rest timer.')}
+    </div>
+    <div className="sect-b" style={{ marginBottom: 18 }}>
+      <Row icon="pause" iconTint="var(--orange)" title={t('No timer')}
+        subtitle={t('This exercise only. The others keep the rest timer.')}>
+        <Switch checked={c.restOff === true && !(Number(c.restSec) > 0)} onChange={v => setC(x => {
+          const next = { ...x }
+          if (v) { next.restOff = true; delete next.restSec }
+          else delete next.restOff
+          return next
+        })} />
+      </Row>
     </div>
     <div className="sect-b" style={{ marginBottom: 8 }}>
       <Row icon="shuffle" iconTint="var(--teal)" title={t('Backup exercise')}

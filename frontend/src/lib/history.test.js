@@ -347,6 +347,8 @@ describe('exLine', () => {
   it('summarises a planned exercise per mode', () => {
     expect(exLine({ id: LIFT, sets: 3, reps: 10 }, 'kg')).toBe('3 × 10')
     expect(exLine({ id: LIFT, sets: 3, reps: 10, weight: 60 }, 'kg')).toBe('3 × 10 · 60 kg')
+    expect(exLine({ id: LIFT, sets: 3, reps: 10, restOff: true }, 'kg')).toBe('3 × 10 · No timer')
+    expect(exLine({ id: LIFT, sets: 3, reps: 10, restOff: true, restSec: 90 }, 'kg')).toBe('3 × 10')
     expect(exLine({ id: LIFT, sets: 3, sec: 45, mode: 'time' }, 'kg')).toBe('3 × 0:45')
     expect(exLine({ id: LIFT, sets: 2, sec: 90, weight: 20, mode: 'time' }, 'kg')).toBe('2 × 1:30 · 20 kg')
     expect(exLine({ id: CARDIO, sets: 1, min: 20, speed: 8 }, 'kg')).toBe('1 × 20 min @ 8 km/h')

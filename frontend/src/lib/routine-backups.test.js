@@ -41,6 +41,12 @@ describe('planned backup on a routine slot', () => {
     expect(cfg.subs).toEqual([BENCH])
   })
 
+  test('a swap keeps "No timer" with the rest', () => {
+    const cfg = backupSlotConfig({ id: BENCH, sets: 3, reps: 5, weight: 60, restOff: true, subs: [SQUAT] }, SQUAT, { workouts: [] })
+    expect(cfg.restOff).toBe(true)
+    expect(cfg.restSec).toBeUndefined()
+  })
+
   test('a lift swapped onto cardio opens as cardio, and an unknown id is refused', () => {
     const cfg = backupSlotConfig({ id: BENCH, sets: 4, reps: 8, weight: 80, restSec: 90 }, cardioId, { workouts: [] })
     expect(cfg.min).toBe(20)

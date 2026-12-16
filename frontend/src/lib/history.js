@@ -174,11 +174,13 @@ export function exLine(cfg, unit) {
   const n = cfg.sets || 1
   // Added weight reads as added: "+10 kg" on a dip belt, "60 kg" on a barbell.
   const load = cfg.weight ? ' · ' + (isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit : ''
-  if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtNum(cfg.speed || 8)} km/h` + (Number(cfg.incline) > 0 ? ' · ' + t('{0}% incline', fmtNum(cfg.incline)) : '')
-  if (mode === 'time') return `${n} × ${fmtSec(cfg.sec || 45)}${load}`
+  // "No timer" is its own mark. A real rest still wins, the same way the timer resolves it.
+  const quiet = cfg?.restOff === true && !(Number(cfg.restSec) > 0) ? ' · ' + t('No timer') : ''
+  if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtNum(cfg.speed || 8)} km/h` + (Number(cfg.incline) > 0 ? ' · ' + t('{0}% incline', fmtNum(cfg.incline)) : '') + quiet
+  if (mode === 'time') return `${n} × ${fmtSec(cfg.sec || 45)}${load}${quiet}`
   // This is the line with room for it, so the split is spelled out: "3 × 16 · 8/side".
   const split = isPerSide(cfg) ? ' · ' + t('{0}/side', fmtNum(sideReps(cfg.reps))) : ''
-  return `${n} × ${cfg.reps}${load}${split}`
+  return `${n} × ${cfg.reps}${load}${split}${quiet}`
 }
 
 // Drop superset ids that no longer have an adjacent partner (after unlink/reorder/remove).

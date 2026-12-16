@@ -2126,4 +2126,7 @@ export default {
   "RPE {0}": "RPE {0}",
   "Not rated yet": "Ещё не оценено",
   "Charts:": "Показатели в графике:",
+  'No timer': 'Без таймера',
+  'No countdown after this exercise. You go on when you are ready.': 'После этого упражнения отсчёта нет: дальше, когда будешь готов.',
+  'This exercise only. The others keep the rest timer.': 'Только у этого упражнения. У остальных таймер отдыха остаётся.',
 }

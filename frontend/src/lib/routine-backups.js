@@ -26,7 +26,7 @@ export function withBackups(list, selfId, known) {
   return subs.length ? { subs } : {}
 }
 
-const CARRY = ['sets', 'reps', 'repsMin', 'repsMax', 'weight', 'mode', 'sec', 'min', 'speed', 'restSec', 'note', 'warmupSets', 'warmupWeight', 'warmupReps', 'warmupProg', 'intensifier', 'prog', 'inc', 'deloadFactor', 'bodyweight', 'side', 'assisted', 'tempo', 'incline', 'bands']
+const CARRY = ['sets', 'reps', 'repsMin', 'repsMax', 'weight', 'mode', 'sec', 'min', 'speed', 'restSec', 'restOff', 'note', 'warmupSets', 'warmupWeight', 'warmupReps', 'warmupProg', 'intensifier', 'prog', 'inc', 'deloadFactor', 'bodyweight', 'side', 'assisted', 'tempo', 'incline', 'bands']
 
 function carried(slot) {
   const out = {}
@@ -60,6 +60,7 @@ export function backupSlotConfig(slot, backupId, S, known = id => !!EXIDX[id]) {
     out = {
       ...defaultConfig(backupId),
       ...(old.restSec ? { restSec: old.restSec } : {}),
+      ...(old.restOff === true && !(Number(old.restSec) > 0) ? { restOff: true } : {}),
       ...(old.note ? { note: old.note } : {}),
     }
   } else {

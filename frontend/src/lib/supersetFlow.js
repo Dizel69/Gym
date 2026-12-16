@@ -86,9 +86,21 @@ export function restSecFor(entries, unit, defaultRestSec) {
   const idxs = Array.isArray(unit) && unit.length ? unit : []
   if (!idxs.length) return fallback
   return idxs.reduce((longest, idx) => {
-    const own = entries?.[idx]?.target?.restSec
-    return Math.max(longest, own > 0 ? own : fallback)
+    const own = ownExerciseRest(entries?.[idx]?.target)
+    return Math.max(longest, own ?? fallback)
   }, 0)
+}
+
+/**
+ * An exercise's own rest after its work sets: its `restSec`, 0 when it is set to "No timer"
+ * (`restOff`: a 0 rest has always meant "use the default", so there was no way to say none),
+ * or null when it has none of its own and the default applies. A time picked next to a
+ * leftover `restOff` wins: it is the newer choice.
+ */
+export function ownExerciseRest(target) {
+  const v = Math.round(Number(target?.restSec)) || 0
+  if (v > 0) return v
+  return target?.restOff === true ? 0 : null
 }
 
 /**

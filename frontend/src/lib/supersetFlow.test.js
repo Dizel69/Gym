@@ -136,6 +136,24 @@ describe('restSecFor', () => {
     expect(restSecFor(entries, [7], 90)).toBe(90)
     expect(restSecFor(undefined, [0], undefined)).toBe(0)
   })
+
+  // A 0 rest has always meant "use the default", so "no timer for this exercise" is its own flag.
+  it('stays quiet for an exercise that turned its own timer off', () => {
+    const quiet = [{ id: 'a', target: { mode: 'reps', restOff: true } }]
+    expect(restSecFor(quiet, [0], 90)).toBe(0)
+    expect(restSecFor([{ id: 'a', target: { mode: 'reps', restOff: true, restSec: 120 } }], [0], 90)).toBe(120)
+    expect(restSecFor([
+      { id: 'a', target: { restOff: true } },
+      { id: 'b', target: { restSec: 45 } },
+    ], [0, 1], 90)).toBe(45)
+    expect(restSecFor([
+      { id: 'a', target: { restOff: true } },
+      { id: 'b', target: { mode: 'reps' } },
+    ], [0, 1], 90)).toBe(90)
+    for (const v of [false, 'true', 1, null]) {
+      expect(restSecFor([{ id: 'a', target: { restOff: v } }], [0], 90), String(v)).toBe(90)
+    }
+  })
 })
 
 describe('warmupRestSecFor', () => {
