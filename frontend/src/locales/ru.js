@@ -2129,4 +2129,9 @@ export default {
   'No timer': 'Без таймера',
   'No countdown after this exercise. You go on when you are ready.': 'После этого упражнения отсчёта нет: дальше, когда будешь готов.',
   'This exercise only. The others keep the rest timer.': 'Только у этого упражнения. У остальных таймер отдыха остаётся.',
+  'Collapse completed exercises': 'Сжимать законченные',
+  'Keep the current exercise open': 'Текущее упражнение остаётся открытым',
+  'In the list, a finished exercise becomes one line. Tap it to open the sets again.': 'В списке законченное упражнение становится одной строкой. Нажатие снова открывает подходы.',
+  'Fold away': 'Свернуть',
+  'Show the sets': 'Показать подходы',
 }

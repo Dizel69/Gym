@@ -588,6 +588,21 @@ function ActiveWorkout() {
   const workoutView = A.workoutView || S.workoutView
   const listMode = workoutView === 'list' || workoutView === 'compact'
   const dense = workoutView === 'compact'
+  // A finished exercise folds to one line in the list (and in compact, which is the same
+  // list). The current one stays open, and so does an empty exercise or one still in progress.
+  // The session's own choice, from the layout menu, wins over the saved one.
+  const collapseOn = listMode && !!(A.collapseCompleted ?? S.collapseCompleted)
+  const [openedState, setOpenedState] = useState(() => ({ len: A.entries.length, keys: new Set() }))
+  const opened = openedState.len === A.entries.length ? openedState.keys : new Set()
+  const unitFinished = u => u.every(idx => A.entries[idx].sets.length > 0 && A.entries[idx].sets.every(s => s.done))
+  const collapsed = new Set(collapseOn ? units.filter(u =>
+    !u.includes(cur) && !opened.has(u.join('-')) && unitFinished(u),
+  ).map(u => u.join('-')) : [])
+  const setUnitOpen = (key, open) => setOpenedState(prev => {
+    const keys = new Set(prev.len === A.entries.length ? prev.keys : [])
+    if (open) keys.add(key); else keys.delete(key)
+    return { len: A.entries.length, keys }
+  })
   const wc = workoutControls(S)
   const [player, setPlayer] = useState(null)
   const [hr, setHr] = useState(null)
@@ -802,6 +817,9 @@ function ActiveWorkout() {
       { icon: 'clipboard', label: t('Cards'), on: workoutView === 'cards', onClick: () => setWorkoutView('cards') },
       { icon: 'list', label: t('List'), on: workoutView === 'list', onClick: () => setWorkoutView('list') },
       { icon: 'minimize', label: t('Compact'), on: workoutView === 'compact', onClick: () => setWorkoutView('compact') },
+      listMode && { icon: 'minimize', label: t('Collapse completed exercises'),
+        sub: t('Keep the current exercise open'), on: collapseOn,
+        onClick: () => update(s => { if (s.active) s.active.collapseCompleted = !collapseOn }) },
     ],
   })
   // The header ⋮: bring another routine into the session, then the layout switch nested a
@@ -1038,6 +1056,13 @@ function ActiveWorkout() {
         return
       }
 
+      // With finished exercises folding away, the one just finished does too: the mark moves
+      // on, so the open unit is the next thing to do. Only on new progress, and only in the
+      // list. Cards keep the mark where it is.
+      if (collapseOn && freshUnitDone && nextUnit && freshUnit?.includes(fresh.cur)) {
+        update(s => { if (s.active) s.active.cur = nextUnit[0] })
+      }
+
       // Singleton units are ordinary exercises: they rest between sets and after the closing
       // one unless the next unit has an unfinished warm-up, and never enter superset navigation.
       // stopRest() first so a rest that belongs after this set replaces the one that was running.
@@ -1247,14 +1272,26 @@ function ActiveWorkout() {
         {units.map((u, ui) => {
           const multi = u.length > 1
           const isCur = u.includes(cur)
+          const isCollapsed = collapsed.has(u.join('-'))
+          const reopened = collapseOn && !isCur && !isCollapsed && opened.has(u.join('-')) && unitFinished(u)
+          const unitLabel = multi ? t('Superset {0} / {1}', ui + 1, units.length) : t('Exercise {0} / {1}', ui + 1, units.length)
           return <section key={u.join('-')} className={'wl-unit' + (isCur ? ' cur' : '')} data-exidx={u[0]}>
             <div className="wl-hd">
-              <span className="muted small">{multi ? t('Superset {0} / {1}', ui + 1, units.length) : t('Exercise {0} / {1}', ui + 1, units.length)}</span>
-              {isCur
-                ? <span className="tag acc">{t('Current')}</span>
-                : <button className="chip" onClick={() => focusUnit(u[0])}>{t('Set current')}</button>}
+              <span className="muted small">{unitLabel}</span>
+              <span className="row" style={{ gap: 6 }}>
+                {reopened && <button className="chip" onClick={() => setUnitOpen(u.join('-'), false)}>{t('Fold away')}</button>}
+                {isCur
+                  ? <span className="tag acc">{t('Current')}</span>
+                  : <button className="chip" onClick={() => focusUnit(u[0])}>{t('Set current')}</button>}
+              </span>
             </div>
-            {multi ? (
+            {isCollapsed ? <button type="button" className="wl-summary" title={t('Show the sets')}
+              onClick={() => setUnitOpen(u.join('-'), true)}>
+              {u.map(idx => <span key={idx} className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
+                <span style={{ fontWeight: 600, textTransform: 'capitalize' }}>{exerciseNameFor(exOr(A.entries[idx].id))}</span>
+                <span className="tag acc"><Icon name="check" />{t('{0} sets', A.entries[idx].sets.length)}</span>
+              </span>)}
+            </button> : multi ? (
               <div className="ss-card">
                 <div className="ss-hd" style={{ justifyContent: 'space-between' }}>
                   <span className="row" style={{ gap: 5 }}><Icon name="link" />{t('Superset · do these back-to-back, rest when done')}</span>

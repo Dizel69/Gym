@@ -1138,6 +1138,60 @@ describe('workout list view', () => {
 
   // Since !92 finishing an exercise no longer moves the current marker on its own (cards use
   // Next, the list uses "Set current"); completion still starts the rest like cards do.
+  it('folds a finished exercise into one line, and a tap opens the sets again', async () => {
+    await mount([
+      exercise('plain-bench', [true, true]),
+      exercise('plain-row', [true, false]),
+      exercise('plain-curl', [false]),
+    ], 2, { workoutView: 'list', collapseCompleted: true })
+
+    const u = units()
+    expect(u[0].querySelector('.wl-summary')?.textContent).toContain('2 sets')
+    expect(u[0].querySelector('[role="checkbox"]')).toBeNull()
+    // Half done, and the current one, stay open.
+    expect(u[1].querySelector('.wl-summary')).toBeNull()
+    expect(u[1].querySelectorAll('[role="checkbox"]').length).toBe(2)
+    expect(u[2].textContent).toContain('Current')
+    expect(u[2].querySelector('.wl-summary')).toBeNull()
+
+    await act(async () => { u[0].querySelector('.wl-summary').dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    expect(units()[0].querySelector('.wl-summary')).toBeNull()
+    expect(units()[0].querySelectorAll('[role="checkbox"]').length).toBe(2)
+    const fold = [...units()[0].querySelectorAll('button')].find(b => b.textContent.trim() === 'Fold away')
+    await act(async () => { fold.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    expect(units()[0].querySelector('.wl-summary')).toBeTruthy()
+  })
+
+  it('leaves the list open on cards, and a session can turn the fold off', async () => {
+    await mount([
+      exercise('plain-bench', [true]),
+      exercise('plain-row', [false]),
+    ], 1, { workoutView: 'cards', collapseCompleted: true })
+    expect(container.querySelector('.wl-summary')).toBeNull()
+
+    await mount([
+      exercise('plain-bench', [true]),
+      exercise('plain-row', [false]),
+    ], 1, { collapseCompleted: true, active: { workoutView: 'list', collapseCompleted: false } })
+    expect(units()[0].querySelector('.wl-summary')).toBeNull()
+    expect(units()[0].querySelector('[role="checkbox"]')).toBeTruthy()
+  })
+
+  it('moves on once the current exercise is finished, so that one folds', async () => {
+    await mount([
+      exercise('plain-bench', [false], { asked: true }),
+      exercise('plain-row', [false], { asked: true }),
+    ], 0, { workoutView: 'list', collapseCompleted: true })
+
+    await toggleSet(0)
+
+    expect(mocks.S.active.cur).toBe(1)
+    expect(mocks.startRest).toHaveBeenCalled()
+    await rerender()
+    expect(units()[0].querySelector('.wl-summary')).toBeTruthy()
+    expect(units()[1].textContent).toContain('Current')
+  })
+
   it('completing a set in list mode starts the rest and leaves the current marker in place, like cards do', async () => {
     await mount([
       exercise('plain-bench', [false], { asked: true }),
@@ -1331,8 +1385,9 @@ describe('workout view header menu', () => {
     expect(mocks.renameWorkoutSheet).toHaveBeenCalled()
 
     const layout = await openLayout(menu)
-    expect(layout.items.filter(Boolean).map(it => it.label)).toEqual(['Cards', 'List', 'Compact'])
+    expect(layout.items.filter(Boolean).map(it => it.label)).toEqual(['Cards', 'List', 'Compact', 'Collapse completed exercises'])
     expect(item(layout, 'List').on).toBe(true)
+    expect(item(layout, 'Collapse completed exercises').on).toBe(false)
     expect(item(layout, 'Cards').on).toBe(false)
   })
 

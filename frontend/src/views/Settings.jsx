@@ -460,6 +460,10 @@ export default function Settings() {
           value={['list', 'compact'].includes(S.workoutView) ? S.workoutView : 'cards'}
           onChange={v => update(s => { s.workoutView = v })} />
       </Row>
+      <Row icon="minimize" iconTint="var(--teal)" title={t('Collapse completed exercises')}
+        subtitle={t('In the list, a finished exercise becomes one line. Tap it to open the sets again.')}>
+        <Switch checked={S.collapseCompleted === true} onChange={v => update(s => { s.collapseCompleted = v })} />
+      </Row>
       <SelectRow icon="timer" iconTint="var(--orange)" title={t('Rest timer')}
         value={S.restSec} onChange={v => update(s => { s.restSec = v })}
         options={[{ value: 0, label: t('Off') }, ...[60, 90, 120, 150, 180].map(v => ({ value: v, label: v + 's' }))]} />
