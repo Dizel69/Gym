@@ -22,7 +22,7 @@ function useBodyPaths() {
   useEffect(() => {
     if (CACHE) return
     let alive = true
-    PENDING = PENDING || import('../lib/body-paths.js').then(m => (CACHE = m.default))
+    PENDING = PENDING || import('../lib/back-regions.js').then(m => (CACHE = m.default))
     PENDING.then(p => { if (alive) setPaths(p) }).catch(() => {})
     return () => { alive = false }
   }, [])

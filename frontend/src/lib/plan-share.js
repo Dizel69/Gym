@@ -14,7 +14,7 @@ import { modeOf, fmtSec, isBw, isPerSide, sideReps, MAX_PLANNED_WARMUPS } from '
 import { uid, todayISO, fmtNum, exCount } from './format.js'
 import { t, exerciseNameFor } from './i18n-core.js'
 import { convertWeight } from './units.js'
-import { MUSCLES, inMuscleOrder } from './muscles.js'
+import { MUSCLES, MUSCLE_MODEL, inMuscleOrder } from './muscles.js'
 import { cleanBackups } from './routine-backups.js'
 import { clampIncline } from './incline.js'
 
@@ -164,15 +164,17 @@ function cleanCustom(c) {
   const o = { id: c.id, n: c.n, bp: c.bp }
   if (c.desc) o.desc = c.desc
   if (typeof c.eq === 'string' && c.eq) o.eq = c.eq
-  const prim = muscleList(c.primaries)
-  const sm = muscleList(c.secondaries).filter(m => !prim.includes(m))
+  // Before the lats left the mid-back (no `mv: 2`), "upper-back" meant both.
+  const split = list => (c.mv === MUSCLE_MODEL || !Array.isArray(list) ? list : list.flatMap(m => (m === 'upper-back' ? ['lats', 'upper-back'] : [m])))
+  const prim = muscleList(split(c.primaries))
+  const sm = muscleList(split(c.secondaries)).filter(m => !prim.includes(m))
   // `tg` is the legacy single primary; the form keeps it equal to the first primary.
   const tgName = asCalf(c.tg)
   const tg = prim[0] || (CUSTOM_MUSCLES.has(tgName) ? tgName : '')
   if (tg) o.tg = tg
   if (prim.length) o.primaries = prim
   if (sm.length) o.secondaries = sm
-  if (prim.length || sm.length) o.muscleGroups = [...prim, ...sm]
+  if (prim.length || sm.length) { o.muscleGroups = [...prim, ...sm]; o.mv = MUSCLE_MODEL }
   return o
 }
 

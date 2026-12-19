@@ -13,7 +13,7 @@ const PRIMARY = 0.5
 
 export const REGIONS = [
   { id: 'legs', name: 'Legs', muscles: ['gluteal', 'quadriceps', 'hamstring', 'adductors', 'hip-flexors', 'calves'] },
-  { id: 'back', name: 'the back', muscles: ['trapezius', 'upper-back', 'lower-back'] },
+  { id: 'back', name: 'the back', muscles: ['trapezius', 'lats', 'upper-back', 'lower-back'] },
   { id: 'chest', name: 'Chest', muscles: ['upper-chest', 'mid-chest', 'lower-chest', 'serratus'] },
   { id: 'shoulders', name: 'Shoulders', muscles: ['front-deltoid', 'side-deltoid', 'rear-deltoid'] },
   { id: 'arms', name: 'Arms', muscles: ['biceps', 'triceps', 'forearm'] },

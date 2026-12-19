@@ -17,7 +17,7 @@ import { scheduleFor } from './week-cycle.js'
 export const CHEST_HEADS = ['upper-chest', 'mid-chest', 'lower-chest']
 
 export const MUSCLES = [
-  'trapezius', 'front-deltoid', 'side-deltoid', 'rear-deltoid', ...CHEST_HEADS, 'upper-back', 'serratus',
+  'trapezius', 'front-deltoid', 'side-deltoid', 'rear-deltoid', ...CHEST_HEADS, 'lats', 'upper-back', 'serratus',
   'biceps', 'triceps', 'forearm',
   'abs', 'obliques', 'lower-back',
   'gluteal', 'quadriceps', 'hamstring', 'adductors', 'hip-flexors',
@@ -44,7 +44,7 @@ export const INERT = ['head', 'hair', 'neck', 'hands', 'feet', 'knees', 'ankles'
 export const MUSCLE_NAME = {
   trapezius: 'Traps', 'front-deltoid': 'Front delts', 'side-deltoid': 'Side delts', 'rear-deltoid': 'Rear delts',
   deltoids: 'Shoulders', chest: 'Chest', 'upper-chest': 'Upper chest', 'mid-chest': 'Mid chest', 'lower-chest': 'Lower chest',
-  'upper-back': 'Upper back',
+  lats: 'Lats', 'upper-back': 'Upper back',
   serratus: 'Serratus', biceps: 'Biceps', triceps: 'Triceps', forearm: 'Forearms',
   abs: 'Abs', obliques: 'Obliques', 'lower-back': 'Lower back', gluteal: 'Glutes',
   quadriceps: 'Quads', hamstring: 'Hamstrings', adductors: 'Adductors',
@@ -55,7 +55,7 @@ export const MUSCLE_NAME = {
 const ALIAS = {
   // primaries
   abs: 'abs', biceps: 'biceps', glutes: 'gluteal',
-  triceps: 'triceps', 'upper back': 'upper-back', lats: 'upper-back', calves: 'calves',
+  triceps: 'triceps', 'upper back': 'upper-back', lats: 'lats', calves: 'calves',
   quads: 'quadriceps', forearms: 'forearm', hamstrings: 'hamstring', spine: 'lower-back',
   traps: 'trapezius', adductors: 'adductors', 'serratus anterior': 'serratus',
   abductors: 'gluteal', 'levator scapulae': 'trapezius', 'cardiovascular system': 'cardiovascular system',
@@ -69,7 +69,7 @@ const ALIAS = {
   'rotator cuff': 'rear-deltoid', quadriceps: 'quadriceps', core: 'abs', abdominals: 'abs',
   'lower abs': 'abs', 'upper chest': 'upper-chest', 'hip flexors': 'hip-flexors',
   obliques: 'obliques', 'lower back': 'lower-back', rhomboids: 'upper-back',
-  trapezius: 'trapezius', back: 'upper-back', 'latissimus dorsi': 'upper-back',
+  trapezius: 'trapezius', back: 'upper-back', 'latissimus dorsi': 'lats',
   // The shin outline stays on the drawing and is painted with the calves.
   // It is not its own muscle: a calf raise colours both, a squat only as much as it colours the calves.
   brachialis: 'biceps', soleus: 'calves', shins: 'calves', tibialis: 'calves', wrists: 'forearm',
@@ -83,7 +83,7 @@ const ALIAS = {
 // group sum to 1 — "upper legs" spreads over three muscles rather than counting triple.
 const BY_BODYPART = {
   chest: { 'upper-chest': 1, 'mid-chest': 1, 'lower-chest': 1 },
-  back: { 'upper-back': 0.75, 'lower-back': 0.25 },
+  back: { lats: 0.4, 'upper-back': 0.4, 'lower-back': 0.2 },
   shoulders: { 'front-deltoid': 0.4, 'side-deltoid': 0.4, 'rear-deltoid': 0.2 },
   'upper arms': { biceps: 0.5, triceps: 0.5 },
   'lower arms': { forearm: 1 },
@@ -91,7 +91,7 @@ const BY_BODYPART = {
   'upper legs': { quadriceps: 0.4, hamstring: 0.35, gluteal: 0.25 },
   'lower legs': { calves: 1 },
   neck: { trapezius: 1 },
-  'full body': { 'upper-chest': 0.2, 'mid-chest': 0.2, 'lower-chest': 0.2, 'upper-back': 0.2, gluteal: 0.2, quadriceps: 0.2, hamstring: 0.1, abs: 0.1 },
+  'full body': { 'upper-chest': 0.2, 'mid-chest': 0.2, 'lower-chest': 0.2, lats: 0.1, 'upper-back': 0.1, gluteal: 0.2, quadriceps: 0.2, hamstring: 0.1, abs: 0.1 },
   cardio: {},
 }
 
@@ -108,6 +108,13 @@ function locomotionLegs(ex) {
 
 const GENERIC_DELT = new Set(['delts', 'deltoid', 'deltoids', 'shoulders', 'shoulder'])
 const GENERIC_CHEST = new Set(['pectorals', 'chest', 'pecs', 'pectoralis'])
+
+// Written on custom exercises and history snapshots since the lats left the upper back.
+// Older data named one muscle, "Lats & upper back", so that slug still means both.
+export const MUSCLE_MODEL = 2
+const isCatalogueCopy = ex => !ex.custom && !ex.muscleWeights && !!ex.id && !!EXIDX[ex.id]
+const isLegacy = ex => !!ex && typeof ex === 'object' && ex.mv !== MUSCLE_MODEL && !isCatalogueCopy(ex)
+const legacySlugs = (slug, ex) => (isLegacy(ex) && slug === 'upper-back' ? ['lats', 'upper-back'] : [slug])
 
 export function isChestMuscleToken(name) {
   const token = String(name || '').toLowerCase().trim()
@@ -198,7 +205,7 @@ function deltHeads(ex) {
 
 function slugsOf(name, ex) {
   const token = String(name || '').toLowerCase().trim()
-  if (MUSCLES.includes(token)) return [token]
+  if (MUSCLES.includes(token)) return legacySlugs(token, ex)
   if (GENERIC_DELT.has(token)) return deltHeads(ex)
   if (GENERIC_CHEST.has(token)) {
     const portion = chestPortion(ex)
@@ -206,7 +213,7 @@ function slugsOf(name, ex) {
   }
   if (token === 'upper chest') return ['upper-chest']
   const slug = ALIAS[token]
-  return slug ? [slug] : []
+  return slug ? legacySlugs(slug, ex) : []
 }
 
 const arrayOf = value => Array.isArray(value) ? value : value == null || value === '' ? [] : [value]
@@ -331,6 +338,9 @@ export function musclesOf(ex) {
         for (const head of CHEST_HEADS) weights[head] = legacy
       }
     }
+    if (isLegacy(ex) && weights['upper-back'] != null && weights.lats == null) {
+      weights.lats = weights['upper-back']
+    }
     // Older snapshots stored the shin on its own. That load belongs to the calves now.
     if (weights.tibialis != null) {
       const shin = Number(weights.tibialis)
@@ -391,6 +401,7 @@ export function exerciseMuscleSnapshot(ex) {
     if (secondaries.length) out.secondaries = secondaries
   }
   if (hasExplicitMuscleMetadata(ex)) out.muscleGroups = [...muscleGroupsOf(ex)]
+  if (Object.keys(out).length) out.mv = MUSCLE_MODEL
   return out
 }
 

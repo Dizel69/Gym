@@ -906,6 +906,7 @@
   "0027": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -917,6 +918,7 @@
   "0049": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -928,6 +930,7 @@
   "0064": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -939,6 +942,7 @@
   "3017": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -950,6 +954,7 @@
   "0118": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -961,6 +966,7 @@
   "1317": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -972,6 +978,7 @@
   "0988": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -983,6 +990,7 @@
   "0990": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -994,6 +1002,7 @@
   "0159": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -1005,6 +1014,7 @@
   "0180": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -1016,6 +1026,7 @@
   "0189": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -1027,6 +1038,7 @@
   "0861": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -1038,6 +1050,7 @@
   "0213": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -1049,6 +1062,7 @@
   "0214": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -1060,6 +1074,7 @@
   "0218": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -1071,6 +1086,7 @@
   "0234": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -1082,6 +1098,7 @@
   "0293": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -1093,6 +1110,7 @@
   "0292": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -1104,6 +1122,7 @@
   "0499": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -1115,6 +1134,7 @@
   "0808": {
     "bp": "back",
     "primaries": [
+      "lats",
       "upper-back"
     ],
     "secondaries": [
@@ -1126,7 +1146,7 @@
   "0652": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1137,7 +1157,7 @@
   "0651": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1148,7 +1168,7 @@
   "1326": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1159,7 +1179,7 @@
   "1327": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1170,7 +1190,7 @@
   "0253": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1181,7 +1201,7 @@
   "0627": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1192,7 +1212,7 @@
   "0638": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1203,7 +1223,7 @@
   "0017": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1214,7 +1234,7 @@
   "0015": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1225,7 +1245,7 @@
   "1431": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1236,7 +1256,7 @@
   "1432": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1247,7 +1267,7 @@
   "0970": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1258,7 +1278,7 @@
   "0841": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1269,7 +1289,7 @@
   "1429": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -1280,7 +1300,7 @@
   "3418": {
     "bp": "full body",
     "primaries": [
-      "upper-back",
+      "lats",
       "abs"
     ],
     "secondaries": [

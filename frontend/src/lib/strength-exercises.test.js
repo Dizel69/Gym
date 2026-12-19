@@ -169,7 +169,7 @@ describe('primaryMuscleOf', () => {
   it('prefers the catalogue, then the logged snapshot, and handles missing metadata', () => {
     expect(primaryMuscleOf({ id: 'bench', muscleWeights: {} }).slug).toBe('mid-chest') // catalogue wins
     expect(primaryMuscleOf({ muscleWeights: { chest: 1, triceps: 0.4 } }).slug).toBe('mid-chest') // snapshot fallback
-    expect(primaryMuscleOf({ tg: 'back', mg: 'biceps' }).slug).toBe('upper-back') // canonicalised
+    expect(primaryMuscleOf({ tg: 'back', mg: 'biceps' }).slug).toBe('lats') // canonicalised, lats share the back with the mid-back
     expect(primaryMuscleOf({})).toBeNull()
     expect(primaryMuscleOf(null)).toBeNull()
   })

@@ -20,15 +20,24 @@ describe('multi-muscle exercise metadata', () => {
     expect(MUSCLE_NAME.chest).toBe('Chest')
   })
 
+  it('keeps the lats apart from the mid-back', () => {
+    expect(muscleGroupsOf({ tg: 'lats', sm: ['latissimus dorsi'] })).toEqual(['lats'])
+    expect(loadOf([{ id: 'inline', ex: { primaries: ['lats'] }, sets: 3 }])).toEqual({ lats: 3 })
+    expect(MUSCLE_NAME.lats).toBe('Lats')
+    expect(MUSCLE_NAME['upper-back']).toBe('Upper back')
+    expect(musclesOf({ custom: true, primaries: ['upper-back'] })).toEqual({ lats: 1, 'upper-back': 1 })
+    expect(musclesOf({ custom: true, mv: 2, primaries: ['upper-back'] })).toEqual({ 'upper-back': 1 })
+  })
+
   it('falls back to the legacy body-part map when an optional multi-group field is empty', () => {
-    expect(muscleGroupsOf({ bp: 'back', muscleGroups: [] })).toEqual(['upper-back', 'lower-back'])
+    expect(muscleGroupsOf({ bp: 'back', muscleGroups: [] })).toEqual(['lats', 'upper-back', 'lower-back'])
     expect(matchesMuscleGroups({ bp: 'back', muscleGroups: [] }, ['lower-back'])).toBe(true)
   })
 
   it('falls back consistently when explicit groups contain only unknown names', () => {
     const ex = { bp: 'back', muscleGroups: ['not-a-drawable-name'] }
-    expect(muscleGroupsOf(ex)).toEqual(['upper-back', 'lower-back'])
-    expect(musclesOf(ex)).toEqual({ 'upper-back': 0.75, 'lower-back': 0.25 })
+    expect(muscleGroupsOf(ex)).toEqual(['lats', 'upper-back', 'lower-back'])
+    expect(musclesOf(ex)).toEqual({ lats: 0.4, 'upper-back': 0.4, 'lower-back': 0.2 })
   })
 
   it('matches an exercise when any requested muscle group matches', () => {
@@ -157,9 +166,10 @@ describe('catalogue secondary muscles', () => {
     expect(musclesOf(EXIDX['1379']).tibialis).toBeUndefined()
   })
 
-  it('maps common row variations to the upper back, biceps and rear deltoids', () => {
+  it('maps common row variations to the lats, the mid-back, biceps and rear deltoids', () => {
     for (const id of ['0027', '0293', '0499', '0861']) {
       expect(musclesOf(EXIDX[id])).toMatchObject({
+        lats: 1,
         'upper-back': 1,
         biceps: 0.4,
         'front-deltoid': 0.4,
@@ -191,7 +201,7 @@ describe('explicit multi-primary metadata', () => {
   })
 
   it('keeps the body-part fallback when primaries are absent or explicitly empty', () => {
-    const expected = { 'upper-back': 0.75, 'lower-back': 0.25 }
+    const expected = { lats: 0.4, 'upper-back': 0.4, 'lower-back': 0.2 }
     expect(musclesOf({ bp: 'back' })).toEqual(expected)
     expect(musclesOf({ bp: 'back', primaries: [] })).toEqual(expected)
   })
@@ -204,11 +214,11 @@ describe('explicit multi-primary metadata', () => {
 
   it('provides a conservative Full body fallback for legacy custom exercises', () => {
     expect(muscleGroupsOf({ bp: 'full body' })).toEqual([
-      ...CHEST_HEADS, 'upper-back', 'gluteal', 'quadriceps', 'hamstring', 'abs',
+      ...CHEST_HEADS, 'lats', 'upper-back', 'gluteal', 'quadriceps', 'hamstring', 'abs',
     ])
     expect(musclesOf({ bp: 'full body' })).toEqual({
       'upper-chest': 0.2, 'mid-chest': 0.2, 'lower-chest': 0.2,
-      'upper-back': 0.2, gluteal: 0.2, quadriceps: 0.2, hamstring: 0.1, abs: 0.1,
+      lats: 0.1, 'upper-back': 0.1, gluteal: 0.2, quadriceps: 0.2, hamstring: 0.1, abs: 0.1,
     })
   })
 

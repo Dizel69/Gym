@@ -22,6 +22,7 @@ export const DEFAULT_TARGETS = {
   'side-deltoid': [8, 16],
   'rear-deltoid': [6, 12],
   chest: [10, 20],
+  lats: [10, 20],
   'upper-back': [10, 20],
   biceps: [8, 18],
   triceps: [6, 16],

@@ -244,7 +244,7 @@
   "0007": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -257,7 +257,7 @@
   "0150": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -270,7 +270,7 @@
   "0153": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -283,7 +283,7 @@
   "2330": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -296,7 +296,7 @@
   "0177": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -309,7 +309,7 @@
   "2616": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -322,7 +322,7 @@
   "3563": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -335,7 +335,7 @@
   "0198": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -348,7 +348,7 @@
   "0197": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -361,7 +361,7 @@
   "0205": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -374,7 +374,7 @@
   "0245": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -387,7 +387,7 @@
   "1325": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -400,7 +400,7 @@
   "0579": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -413,7 +413,7 @@
   "1347": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -426,7 +426,7 @@
   "2736": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -439,7 +439,7 @@
   "0673": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -452,7 +452,7 @@
   "0818": {
     "bp": "back",
     "primaries": [
-      "upper-back"
+      "lats"
     ],
     "secondaries": [
       "biceps",
@@ -473,7 +473,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "0193": {
@@ -487,7 +488,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "0208": {
@@ -501,7 +503,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "0236": {
@@ -515,7 +518,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "0239": {
@@ -529,7 +533,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "1320": {
@@ -543,7 +548,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "1321": {
@@ -557,7 +563,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "1323": {
@@ -571,7 +578,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "0571": {
@@ -585,7 +593,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "0588": {
@@ -599,7 +608,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "1350": {
@@ -613,7 +623,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "3200": {
@@ -627,7 +638,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "0606": {
@@ -641,7 +653,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "1349": {
@@ -655,7 +668,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "1313": {
@@ -669,7 +683,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "1318": {
@@ -683,7 +698,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "1324": {
@@ -697,7 +713,8 @@
       "forearm",
       "trapezius",
       "chest",
-      "triceps"
+      "triceps",
+      "lats"
     ]
   },
   "2287": {
@@ -1045,6 +1062,7 @@
     ],
     "secondaries": [
       "trapezius",
+      "lats",
       "upper-back"
     ]
   },
@@ -1065,6 +1083,7 @@
     ],
     "secondaries": [
       "trapezius",
+      "lats",
       "upper-back"
     ]
   },
@@ -1075,6 +1094,7 @@
     ],
     "secondaries": [
       "trapezius",
+      "lats",
       "upper-back"
     ]
   },

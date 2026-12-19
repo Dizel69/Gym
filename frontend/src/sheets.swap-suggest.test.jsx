@@ -84,7 +84,7 @@ describe('swap suggestions', () => {
     const section = host.querySelector('section[aria-label="Suggested substitutes"]')
     expect(section.textContent).toContain('Same muscle and exercise type. The movement may differ.')
     expect(section.querySelectorAll('.item')).toHaveLength(3)
-    expect([...section.querySelectorAll('.ss')].every(s => s.textContent.startsWith('lats'))).toBe(true)
+    expect([...section.querySelectorAll('.ss')].every(s => s.textContent.startsWith('Lats'))).toBe(true)
     expect(section.textContent).not.toContain('dead hang stretch')
   })
 

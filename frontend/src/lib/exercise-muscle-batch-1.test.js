@@ -50,11 +50,11 @@ describe('compound-lift muscle metadata batch 1', () => {
       secondaries: ['chest', 'triceps', 'trapezius', 'serratus'],
     })
     expect(COMPOUND_LIFT_BATCH_1['0027']).toEqual({
-      bp: 'back', primaries: ['upper-back'],
+      bp: 'back', primaries: ['lats', 'upper-back'],
       secondaries: ['biceps', 'deltoids', 'forearm']
     })
     expect(COMPOUND_LIFT_BATCH_1['0652']).toEqual({
-      bp: 'back', primaries: ['upper-back'], secondaries: ['biceps', 'deltoids', 'forearm']
+      bp: 'back', primaries: ['lats'], secondaries: ['biceps', 'deltoids', 'forearm']
     })
     expect(musclesOf(EXDB.find(exercise => exercise.id === '0587'))).toMatchObject({ 'upper-chest': 0.4 })
     expect(musclesOf(EXIDX['0587'])).toMatchObject({ 'upper-chest': 0.4 })

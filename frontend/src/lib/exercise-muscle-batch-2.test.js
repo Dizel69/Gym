@@ -60,19 +60,19 @@ describe('machine muscle metadata batch 2', () => {
     })
   })
 
-  it('maps machine/cable lat pulldowns to upper back with arm-and-shoulder synergy', () => {
+  it('maps machine/cable lat pulldowns to the lats with arm-and-shoulder synergy', () => {
     expectMapping('0579', {
       bp: 'back',
-      primaries: ['upper-back'],
+      primaries: ['lats'],
       secondaries: ['biceps', 'deltoids', 'forearm', 'trapezius', 'triceps']
     })
   })
 
-  it('maps seated rows to upper back with the phase-1 pull template', () => {
+  it('maps seated rows to the mid-back, with the lats helping', () => {
     expectMapping('1350', {
       bp: 'back',
       primaries: ['upper-back'],
-      secondaries: ['biceps', 'deltoids', 'forearm', 'trapezius', 'chest', 'triceps']
+      secondaries: ['biceps', 'deltoids', 'forearm', 'trapezius', 'chest', 'triceps', 'lats']
     })
   })
 
