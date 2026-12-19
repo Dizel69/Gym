@@ -107,6 +107,32 @@ function fatigueLabel(value) {
   return t(state === 'ready' ? 'Ready' : state === 'recovering' ? 'Recovering' : 'Fatigued')
 }
 
+/* The three map bands as one bar: a marker at the selected muscle, the percentage above it,
+   0% and 100% at the ends, and each band's name under its own stretch. The boundaries match
+   fatigueStateOf, so the bar and the map shade never disagree. */
+function FatigueBar({ value }) {
+  const pct = Math.round(Math.min(1, Math.max(0, Number(value) || 0)) * 100)
+  const at = `clamp(0px, calc(${pct}% - 1.5px), calc(100% - 3px))`
+  const atValue = `clamp(16px, ${pct}%, calc(100% - 16px))`
+  return <>
+    <div className="fbarwrap">
+      <div className="fbar" role="img" aria-label={`${t('Fatigue')}: ${pct}% · ${fatigueLabel(value)}`}>
+        <span className="zone ready" />
+        <span className="zone recovering" />
+        <span className="zone fatigued" />
+      </div>
+      <span className="knob" style={{ insetInlineStart: at }} />
+      <span className="fval" style={{ insetInlineStart: atValue }}>{pct}%</span>
+    </div>
+    <div className="fends"><span>0%</span><span>100%</span></div>
+    <div className="fzones">
+      <span className="z ready">{t('Ready')}</span>
+      <span className="z recovering">{t('Recovering')}</span>
+      <span className="z fatigued">{t('Fatigued')}</span>
+    </div>
+  </>
+}
+
 function MuscleBalance({ S }) {
   const [view, setView] = useState('balance')
   const [win, setWin] = useState(7)
@@ -189,9 +215,9 @@ function MuscleBalance({ S }) {
       <FatigueLegend />
       <div className="muted small" style={{ marginTop: 10 }}>{t('Fatigue shows how recently each muscle was trained. High means rest.')}</div>
       <TodaySuggestion S={S} now={now} />
-      {sel && <div className="mrow" style={{ borderTop: 'var(--hair) solid var(--sep)', marginTop: 4, paddingTop: 10 }}>
-        <span className="nm"><b>{t(MUSCLE_NAME[sel])}</b></span>
-        <span className="v">{fatigueLabel(fatigue[sel])}</span>
+      {sel && <div className="fdetail" style={{ borderTop: 'var(--hair) solid var(--sep)', marginTop: 4, paddingTop: 10 }}>
+        <div className="fname"><b>{t(MUSCLE_NAME[sel])}</b></div>
+        <FatigueBar value={fatigue[sel]} />
       </div>}
     </> : <>
       <h2>{t('Strength')}</h2>

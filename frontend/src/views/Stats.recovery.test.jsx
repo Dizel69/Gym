@@ -53,6 +53,10 @@ vi.mock('../components/BodyMap.jsx', () => ({
         'data-muscle': 'chest',
         onClick: () => props.onMuscle?.('chest'),
       }, 'Chest'),
+      React.createElement('button', {
+        'data-muscle': 'mid-chest',
+        onClick: () => props.onMuscle?.('mid-chest'),
+      }, 'Mid chest'),
     )
   },
   BodyMapLegend: () => React.createElement('div', { 'data-balance-legend': true }),
@@ -253,12 +257,13 @@ describe('Stats muscle recovery view runtime', () => {
     await mountStats()
     await click(balanceRangeButton('30d'))
     await click(viewButton('Fatigue'))
-    await click(muscleCard().querySelector('[data-muscle="chest"]'))
+    await click(muscleCard().querySelector('[data-muscle="mid-chest"]'))
 
     const mountsBeforeTick = mocks.mapMounts
     const beforeTick = lastMap().load['mid-chest']
     expect(fatigueStateOf(beforeTick)).toBe(FATIGUE_STATES.FATIGUED)
     expect(container.textContent).toContain('Fatigued')
+    expect(muscleCard().querySelector('.fval')?.textContent).toBe(Math.round(beforeTick * 100) + '%')
 
     await tick(60000)
 
@@ -267,6 +272,7 @@ describe('Stats muscle recovery view runtime', () => {
     expect(afterTick).toBeLessThan(beforeTick)
     expect(fatigueStateOf(afterTick)).toBe(FATIGUE_STATES.RECOVERING)
     expect(container.textContent).toContain('Recovering')
+    expect(muscleCard().querySelector('.fval')?.textContent).toBe(Math.round(afterTick * 100) + '%')
 
     await click(viewButton('Strength'))
     expect(lastMap().load.quadriceps).toBeLessThan(1)
