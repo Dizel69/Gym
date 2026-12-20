@@ -7,6 +7,7 @@ import { useUI } from '../store/useUI.js'
 import { ACCENTS, todayISO, localTZ, weekStartOf, MONDAY, SUNDAY } from '../lib/format.js'
 import { effortOf } from '../lib/history.js'
 import { unlock, playOnSilentSupported } from '../lib/sound.js'
+import OwnSounds from '../components/OwnSounds.jsx'
 import { speak, speechSupported, voiceOpts } from '../lib/speech.js'
 import { sampleCue } from '../lib/spoken-cues.js'
 import { api, webauthnOK, passkeyLogin, passkeyRegister, IS_ANDROID } from '../lib/api.js'
@@ -517,7 +518,8 @@ export default function Settings() {
       <Row icon="wrench" iconTint="var(--grey)" title={t('Fine-tuning')} accessory="chevron" onClick={() => open('advanced')} />
     </Section>}
 
-    {page === 'alerts' && <Section>
+    {page === 'alerts' && <>
+    <Section>
       <Row icon="bell" iconTint="var(--pink)" title={t('Sounds')}>
         {/* Turning Sounds on is a tap: unlock the audio context now so a timer that ends before
             the next set check can already sound (iOS, #152). */}
@@ -542,7 +544,9 @@ export default function Settings() {
         <Switch checked={S.spokenCues === true} disabled={!speechSupported()}
           onChange={v => { update(s => { s.spokenCues = v }); if (v) speak(sampleCue(S.unit), { ...voiceOpts(S), queue: false }) }} />
       </Row>
-    </Section>}
+    </Section>
+    {!!S.sound && <OwnSounds />}
+    </>}
 
     {page === 'advanced' && <Section>
       {/* The lean workout screen keeps the sets and one "more" button per exercise; each switch

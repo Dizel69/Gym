@@ -1944,3 +1944,9 @@ html[data-holiday="mar8"] .hm-wrap .hm-c.l4{background:#ff9dbd}
 html[data-holiday="jun12"] .hm-wrap .hm-col:nth-child(3n+1) .hm-c:not(.l0){background:#f2f2f2}
 html[data-holiday="jun12"] .hm-wrap .hm-col:nth-child(3n+2) .hm-c:not(.l0){background:#2a66e0}
 html[data-holiday="jun12"] .hm-wrap .hm-col:nth-child(3n) .hm-c:not(.l0){background:#e0322b}
+
+/* Settings → Timer alerts, a sound of one's own: the row is two buttons, the pick and the bin. */
+.own-snd{padding-block:6px}
+.own-snd-pick{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:34px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.own-snd-pick:active{opacity:.7}
+.own-snd-pick:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}

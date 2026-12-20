@@ -2135,4 +2135,13 @@ export default {
   'In the list, a finished exercise becomes one line. Tap it to open the sets again.': 'В списке законченное упражнение становится одной строкой. Нажатие снова открывает подходы.',
   'Fold away': 'Свернуть',
   'Show the sets': 'Показать подходы',
+  'Add a sound': 'Добавить звук',
+  'Added and picked. Tap it any time to hear it.': 'Добавлено и выбрано. Нажмите, чтобы послушать.',
+  'Sound removed.': 'Звук удалён.',
+  'That file is all silence. Nothing to play.': 'В файле одна тишина. Играть нечего.',
+  'This sound cannot be read here. Try an MP3, M4A, WAV or OGG file.': 'Этот звук здесь не прочитать. Попробуйте MP3, M4A, WAV или OGG.',
+  'That file is too big. Max {0} MB.': 'Файл слишком большой. Максимум {0} МБ.',
+  'Up to 30 seconds, from an MP3, M4A, WAV or OGG file. Silence at either end is trimmed off. Kept on this device.': 'До 30 секунд, из файла MP3, M4A, WAV или OGG. Тишина по краям обрезается. Остаётся на этом устройстве.',
+  'Your own sounds': 'Свои звуки',
+  'The usual beeps': 'Обычные три сигнала',
 }
