@@ -134,6 +134,7 @@ function FatigueBar({ value }) {
 }
 
 function MuscleBalance({ S }) {
+  const nav = useNavigate()
   const [view, setView] = useState('balance')
   const [win, setWin] = useState(7)
   const [hard, setHard] = useState(false)
@@ -159,6 +160,8 @@ function MuscleBalance({ S }) {
     return t('Weeks since training: {0}', weeks)
   }
   const toggleSel = m => setSel(s => (s === m ? null : m))
+  // An untrained muscle opens the exercises that train it (#553). Back returns here.
+  const openMuscle = m => nav('/muscles?m=' + encodeURIComponent(m), { state: { from: '/stats' } })
   const inWin = muscleBalanceWindow(S.workouts, win, now, todayISO(), weekStartOf(S))
   // Counting only the sets taken near failure turns the map from "where did the volume go"
   // into "where did the stimulus go" — a muscle can lead on sets and still never be trained
@@ -194,6 +197,8 @@ function MuscleBalance({ S }) {
         {sel && <div className="mrow" style={{ borderTop: 'var(--hair) solid var(--sep)', marginTop: 4, paddingTop: 10 }}>
           <span className="nm"><b>{t(MUSCLE_NAME[sel])}</b></span>
           <span className="v">{sets(sel) ? t('{0} sets', sets(sel)) : on ? t('no hard sets') : t('not trained')}</span>
+          {!(load[sel] > 0) && <button type="button" className="mchip mfind" data-find-exercises={sel}
+            aria-label={t('Exercises for {0}', t(MUSCLE_NAME[sel]))} onClick={() => openMuscle(sel)}>{t('Exercises')}<Icon name="chevronRight" /></button>}
         </div>}
         {!sel && top.map(m => <div key={m} className="mrow">
           <span className="nm">{t(MUSCLE_NAME[m])}</span>
@@ -202,7 +207,8 @@ function MuscleBalance({ S }) {
         </div>)}
         {missed.length > 0 && <>
           <h4 className="sec" style={{ marginTop: 12 }}>{on ? t('No hard sets in this period') : t('Not trained in this period')}</h4>
-          <div className="mchips">{missed.map(m => <span key={m} className="mchip miss">{t(MUSCLE_NAME[m])}</span>)}</div>
+          <div className="mchips">{missed.map(m => <button type="button" key={m} className="mchip miss" data-muscle={m}
+            aria-label={t('Exercises for {0}', t(MUSCLE_NAME[m]))} onClick={() => openMuscle(m)}>{t(MUSCLE_NAME[m])}</button>)}</div>
         </>}
         {!missed.length && worked.length > 0 &&
           <div className="muted small" style={{ marginTop: 10 }}>{on

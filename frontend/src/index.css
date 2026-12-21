@@ -1400,6 +1400,9 @@ body.chips-dragging *{cursor:inherit}
 .mchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .mchip{font-size:12px;padding:4px 9px;border-radius:99px;background:var(--surface-2);color:var(--label-2)}
 .mchip.miss{background:color-mix(in srgb,var(--orange) 16%,transparent);color:var(--orange)}
+button.mchip{border:none;font:inherit;font-size:12px;cursor:pointer}
+.mchip.mfind{display:inline-flex;align-items:center;gap:2px;margin-left:auto;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.mchip.mfind .icn{font-size:12px}
 
 /* --- stat tiles --- */
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
