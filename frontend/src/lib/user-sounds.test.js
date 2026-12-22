@@ -75,6 +75,11 @@ describe('a sound of one\'s own', () => {
     expect(isUserTone('u:xyz')).toBe(false)
   })
 
+  it('a voice clip in the same list is not a rest sound', () => {
+    const S = { sounds: [{ id: 'a', name: 'Gong', m: ref() }, { id: 'v', name: 'Yo', voice: 'restOver', m: ref(H2) }] }
+    expect(soundsOf(S).map(e => e.id)).toEqual(['a'])
+  })
+
   it('a missing sound plays the usual beeps', () => {
     expect(toneFor({ restSound: 'u:gone' })).toBe('')
     expect(toneFor({ restSound: 'u:gone', sounds: [{ id: 'x', name: 'x', m: ref() }] })).toBe('')

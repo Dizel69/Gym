@@ -1953,3 +1953,10 @@ html[data-holiday="jun12"] .hm-wrap .hm-col:nth-child(3n) .hm-c:not(.l0){backgro
 .own-snd-pick{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:34px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
 .own-snd-pick:active{opacity:.7}
 .own-snd-pick:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+.voice-sld{align-items:flex-start}
+.voice-sld .lrow-m{display:flex;flex-direction:column;gap:6px;min-width:0}
+.voice-sld-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.voice-sld .sld{width:100%}
+.voice-sld-ends{display:flex;justify-content:space-between;font-size:var(--fs-caption);color:var(--label-2)}
+.voice-line{gap:6px;align-items:center}
+.voice-line .field{flex:1;min-width:0;width:auto}

@@ -6,6 +6,7 @@ import { t } from '../lib/i18n.js'
 import { soundStore } from '../lib/sound-store.js'
 import { unlock, restEnd } from '../lib/sound.js'
 import { soundsOf, addSound, removeSound, setSlot, slotChoice, nameFromFile, SOUNDS_MAX } from '../lib/user-sounds.js'
+import { wavStillUsed } from '../lib/voice-clips.js'
 import { Section, Row, Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 
@@ -69,7 +70,8 @@ export default function OwnSounds() {
   const remove = e => {
     const hash = e.m.hash
     update(s => { removeSound(s, e.id) })
-    if (!soundsOf(useStore.getState().S).some(x => x.m.hash === hash)) soundStore.del(hash).catch(() => {})
+    const left = useStore.getState().S
+    if (!soundsOf(left).some(x => x.m.hash === hash) && !wavStillUsed(left, hash)) soundStore.del(hash).catch(() => {})
     toast(t('Sound removed.'))
   }
 

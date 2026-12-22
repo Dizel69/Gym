@@ -24,7 +24,8 @@ export function soundsOf(S) {
   const out = []
   const seen = new Set()
   for (const e of Array.isArray(S?.sounds) ? S.sounds : []) {
-    if (!e || typeof e !== 'object' || typeof e.id !== 'string' || !e.id || seen.has(e.id)) continue
+    // A clip for a spoken-cue moment (lib/voice-clips.js) lives in the same list, and is not a rest sound.
+    if (!e || typeof e !== 'object' || typeof e.voice === 'string' || typeof e.id !== 'string' || !e.id || seen.has(e.id)) continue
     const m = audioRef(e.m)
     if (!m) continue
     seen.add(e.id)

@@ -123,6 +123,9 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <!-- A clip of one's own for a spoken cue, recorded in the page. Picking a file does not need it. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Spoken cues: the phone's text-to-speech engine is another app, and since Android 11
          the app cannot bind to it without saying so here. -->
     <queries>

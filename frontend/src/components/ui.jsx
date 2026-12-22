@@ -183,7 +183,7 @@ export function Stepper({ value, step = 1, onChange, decimal = true, className =
 // pseudo-elements, which is the only way the control looks identical on every
 // platform and can pick up the accent colour.
 export const SLIDER_GRAB_PX = 22
-export function Slider({ value, min = 0, max = 100, step = 1, onChange, className = '' }) {
+export function Slider({ value, min = 0, max = 100, step = 1, onChange, className = '', ariaLabel, ariaValueText, onEnd }) {
   const ref = useRef(null)
   const [drag, setDrag] = useState(false)
   // Grabbing the knob drags it relative to where the finger landed; a finger
@@ -208,7 +208,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, onChange, classNam
       e.preventDefault()
       onChange(posToValue((e.touches ? e.touches[0].clientX : e.clientX) - offset.current))
     }
-    const up = () => setDrag(false)
+    const up = () => { setDrag(false); onEnd?.() }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
@@ -217,7 +217,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, onChange, classNam
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
     }
-  }, [drag, onChange, posToValue])
+  }, [drag, onChange, posToValue, onEnd])
 
   const key = e => {
     const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? step
@@ -234,6 +234,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, onChange, classNam
       role="slider"
       tabIndex={0}
       aria-valuenow={value} aria-valuemin={min} aria-valuemax={max}
+      aria-label={ariaLabel} aria-valuetext={ariaValueText}
       data-nodrag                                  /* keeps the sheet from swipe-dismissing */
       onKeyDown={key}
       onPointerDown={e => {

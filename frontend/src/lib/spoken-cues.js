@@ -9,12 +9,21 @@
 //
 // In the app's language, through lib/speech.js. Only while a workout runs and the page is on
 // screen. A locked phone keeps the end tone and the notification it already had.
+//
+// Settings → Timer alerts → Voice adds a style for the moments (lib/voice-styles.js: a line
+// after the next set, at 10 s, at the end, before the last set and on a record) and clips of
+// one's own per moment (lib/voice-clips.js), played instead of that moment's line. A clip and
+// a spoken line do not talk over each other: a line waits for a clip, and a clip waits for
+// the lines before it, by an estimate of how long they take, because the phone's voice only
+// says when it accepted a line.
 import { isWarmupRow, isSideSet } from './workout-model.js'
 import { modeOf, supersetUnits } from './history.js'
 import { fmtNum } from './format.js'
 import { t, getLang, exerciseNameFor } from './i18n-core.js'
 import { EXIDX } from './exercises.js'
 import { speak, voiceOpts } from './speech.js'
+import { pickLine, linesFor } from './voice-styles.js'
+import { pickClip, voiceClipsOf } from './voice-clips.js'
 
 /** Whether cues are on for this profile, and a workout is running. */
 export const cuesOn = S => S?.spokenCues === true && !!S?.active
@@ -114,6 +123,14 @@ export function restStartText(S, forIdx) {
   return setCueText(S, entry, next.i, { name })
 }
 
+/** Whether the next set (`next`, from nextSetAfter) is the last work set of its exercise. */
+export function isLastSet(active, next) {
+  const sets = active?.entries?.[next?.idx]?.sets || []
+  const s = sets[next?.i]
+  if (!s || isWarmupRow(s)) return false
+  return !sets.some((x, j) => j !== next.i && notDone(x) && !isWarmupRow(x))
+}
+
 /** The line the Settings row says when tried. */
 export const sampleCue = (unit = 'kg') => [t('Set {0}', 3), weightWords(unit === 'lb' ? 185 : 80, unit), countWord(8, '{0} rep', '{0} reps', '{0} reps many')].join(', ')
 
@@ -126,30 +143,94 @@ const live = () => {
   return cuesOn(S) && !(typeof document !== 'undefined' && document.hidden) ? S : null
 }
 
-// Heard even when the end-of-rest beep is off: spoken cues are their own switch.
+// About how long a line takes to say, in ms: enough for a clip not to start over it.
+export const speechMs = (text, rate = 1) => Math.round((350 + String(text || '').length * 65) / (rate > 0 ? rate : 1))
+const GAP = 150
+let freeAt = 0
+let clipUntil = 0
+
+const sayNow = (S, text, opts = {}) => {
+  const o = voiceOpts(S)
+  speak(text, { ...o, onSilent: true, ...opts }).catch?.(() => {})
+  freeAt = Math.max(freeAt, Date.now()) + speechMs(text, o.rate)
+}
 const say = (S, text, opts = {}) => {
   if (!text) return
-  speak(text, { ...voiceOpts(S), onSilent: true, ...opts }).catch?.(() => {})
+  if (opts.queue === false) { clipUntil = 0; freeAt = Date.now(); sayNow(S, text, opts); return }
+  const wait = clipUntil - Date.now()
+  if (wait > 0) {
+    freeAt = Math.max(freeAt, clipUntil) + speechMs(text, voiceOpts(S).rate)
+    setTimeout(() => {
+      const now = readStore?.() || S
+      speak(text, { ...voiceOpts(now), onSilent: true, ...opts }).catch?.(() => {})
+    }, wait)
+    return
+  }
+  sayNow(S, text, opts)
 }
 
+// Play the WAV on this device. Resolves false when the file is not here.
+const playClipFile = async clip => {
+  const { soundStore } = await import('./sound-store.js')
+  if (!(await soundStore.get(clip.m.hash))) return false
+  const { playUserTone, unlock } = await import('./sound.js')
+  unlock(true)
+  return playUserTone(true, 'u:' + clip.m.hash)
+}
+let clipPlayer = playClipFile
+/** Test seam: how a clip is played. Pass nothing to put the real player back. */
+export function _setClipPlayer(fn) { clipPlayer = fn || playClipFile }
+export function _resetCueQueue() { freeAt = 0; clipUntil = 0 }
+
+function playClip(S, clip, fallback) {
+  const now = Date.now()
+  const start = Math.max(now, freeAt, clipUntil)
+  const dur = Math.max(300, Math.round((Number(clip.m.dur) || 2) * 1000))
+  clipUntil = freeAt = start + dur + GAP
+  const go = () => {
+    Promise.resolve().then(() => clipPlayer(clip)).then(ok => {
+      if (ok) return
+      clipUntil = 0
+      if (fallback) say(S, fallback)
+    }, () => { clipUntil = 0; if (fallback) say(S, fallback) })
+  }
+  if (start > now) setTimeout(go, start - now); else go()
+}
+
+/** A moment: a clip of one's own when it has one, else a line of the style ('' says nothing). */
+function moment(S, name) {
+  const clip = pickClip(S, name)
+  if (clip) { playClip(S, clip, pickLine(S, name)); return }
+  say(S, pickLine(S, name))
+}
+const hasSomething = (S, name) => voiceClipsOf(S, name).length > 0 || linesFor(S, name).length > 0
+
 export const cues = {
-  /** A rest began after a set of entry `forIdx`: say the next set. */
+  /** A rest began after a set of entry `forIdx`: say the next set, then the style's line. */
   restStarted(forIdx) {
     const S = live()
     if (!S) return
+    const next = nextSetAfter(S.active, forIdx)
+    if (!next) return
     say(S, restStartText(S, forIdx))
+    moment(S, isLastSet(S.active, next) && hasSomething(S, 'lastSet') ? 'lastSet' : 'restStart')
   },
   /** 10 s before the end, once, on rests long enough for it to help. */
   restLeft(left, total) {
     if (left === 10 && total >= 20) {
       const S = live()
-      if (S) say(S, t('10 seconds'))
+      if (S) moment(S, 'tenLeft')
     }
   },
   /** The rest ran out on screen. */
   restOver() {
     const S = live()
-    if (S) say(S, t('Rest is over'))
+    if (S) moment(S, 'restOver')
+  },
+  /** A set just earned a record trophy. */
+  record() {
+    const S = live()
+    if (S) moment(S, 'record')
   },
   /** A count-in or the end of a hold: a number, cutting off whatever is still being said. */
   count(n) {

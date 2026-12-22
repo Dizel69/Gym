@@ -27,6 +27,7 @@ import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit } from '../lib/active-w
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { setTrendOn, setTrendsFor, historyBefore, trendGlyph, trendLabel } from '../lib/set-trend.js'
 import { entryRecords, liveRecordsOn, recordBaseline } from '../lib/set-records.js'
+import { cues } from '../lib/spoken-cues.js'
 import { RecordMark } from '../components/SetRecord.jsx'
 import CardioEffortChip from '../components/CardioEffortChip.jsx'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
@@ -1025,6 +1026,17 @@ function ActiveWorkout() {
     if (workoutDone) workoutCompleteSheet()
     else if (exJustDone && cardioEntry) useUI.getState().toast(t('Cardio logged'))
     else if (exJustDone && m === 'time') useUI.getState().toast(t('Hold logged'))
+
+    // A newly ticked set that just earned a trophy. An untick and a correction of a past
+    // workout stay quiet.
+    if (checked) {
+      const now = useStore.getState().S
+      const entry = now.active?.entries?.[idx]
+      if (entry && !now.active?.editingWorkoutId && liveRecordsOn(now) && m === 'reps') {
+        const base = recordBaseline(historyBefore(now, now.active), entry.id)
+        if (entryRecords(entry, base)[i]?.length) cues.record()
+      }
+    }
 
     // Only progress beyond this exercise's high-water mark may navigate or change rest. This
     // prevents an uncheck/re-check of finished work from replaying the flow side effects.

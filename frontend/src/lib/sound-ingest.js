@@ -87,11 +87,11 @@ export async function decodeToMono(file, { Offline = globalThis.OfflineAudioCont
  * A picked file → { media, blob, dur }. Throws SoundError.
  * `media` is what the profile remembers; `blob` is the WAV for this device.
  */
-export async function ingestSoundFile(file, { decode = decodeToMono } = {}) {
+export async function ingestSoundFile(file, { decode = decodeToMono, maxSec = MAX_SEC } = {}) {
   if (!file) throw new SoundError('unreadable')
   if (file.size > RAW_MAX_MB * MB) throw new SoundError('too-large', { mb: RAW_MAX_MB })
   const mono = await decode(file)
-  const shaped = shapeSound(mono)
+  const shaped = shapeSound(mono, RATE, maxSec)
   if (!shaped) throw new SoundError('silent')
   const wav = encodeWav(shaped)
   const blob = new Blob([wav], { type: 'audio/wav' })

@@ -8,6 +8,7 @@ import { ACCENTS, todayISO, localTZ, weekStartOf, MONDAY, SUNDAY } from '../lib/
 import { effortOf } from '../lib/history.js'
 import { unlock, playOnSilentSupported } from '../lib/sound.js'
 import OwnSounds from '../components/OwnSounds.jsx'
+import VoiceSettings from '../components/VoiceSettings.jsx'
 import ReminderSounds from '../components/ReminderSounds.jsx'
 import { speak, speechSupported, voiceOpts } from '../lib/speech.js'
 import { sampleCue } from '../lib/spoken-cues.js'
@@ -42,6 +43,7 @@ import StreakFlame from '../components/StreakFlame.jsx'
 const PAGES = {
   workout: { title: 'Workout', icon: 'play', tint: 'var(--green)' },
   alerts: { title: 'Timer alerts', icon: 'speaker', tint: 'var(--pink)' },
+  voice: { title: 'Voice', icon: 'personCircle', tint: 'var(--teal)', parent: 'alerts' },
   plan: { title: 'Plan & schedule', icon: 'calendar', tint: 'var(--orange)' },
   reminders: { title: 'Reminders', icon: 'bell', tint: 'var(--red)' },
   units: { title: 'Units & language', icon: 'ruler', tint: 'var(--teal)' },
@@ -545,9 +547,14 @@ export default function Settings() {
         <Switch checked={S.spokenCues === true} disabled={!speechSupported()}
           onChange={v => { update(s => { s.spokenCues = v }); if (v) speak(sampleCue(S.unit), { ...voiceOpts(S), queue: false }) }} />
       </Row>
+      <Row icon="personCircle" iconTint="var(--teal)" title={t('Voice')}
+        subtitle={t('The voice, the speed, the pitch, and what it says.')}
+        accessory="chevron" onClick={() => open('voice')} />
     </Section>
     {!!S.sound && <OwnSounds />}
     </>}
+
+    {page === 'voice' && <VoiceSettings />}
 
     {page === 'advanced' && <Section>
       {/* The lean workout screen keeps the sets and one "more" button per exercise; each switch

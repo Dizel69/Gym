@@ -5,14 +5,15 @@ vi.mock('./speech.js', () => ({
   voiceOpts: S => ({ rate: S?.speechRate === 'fast' ? 1.25 : 1, pitch: 1, voice: '' }),
 }))
 const { speak } = await import('./speech.js')
-const { nextSetAfter, setCueText, restStartText, cues, bindCueState, cuesOn, sampleCue } = await import('./spoken-cues.js')
+const { nextSetAfter, setCueText, restStartText, cues, bindCueState, cuesOn, sampleCue, isLastSet, _setClipPlayer, _resetCueQueue } = await import('./spoken-cues.js')
+const { _resetPicks } = await import('./voice-styles.js')
 
 const BENCH = '0025', SQUAT = '0043'
 const set = (w, r, done = false, extra = {}) => ({ w, r, done, ...extra })
 const entry = (id, sets, target = { mode: 'reps' }, extra = {}) => ({ id, target, sets, ...extra })
 const S = (entries, extra = {}) => ({ unit: 'kg', spokenCues: true, active: { cur: 0, entries }, ...extra })
 
-afterEach(() => { speak.mockClear(); bindCueState(null) })
+afterEach(() => { speak.mockClear(); bindCueState(null); _resetCueQueue(); _resetPicks(); _setClipPlayer(null) })
 
 describe('what comes next after a rest', () => {
   test('the same exercise, then the next one down the list', () => {
@@ -84,5 +85,49 @@ describe('the moments', () => {
     cues.count(4); cues.count(3); cues.count(2); cues.count(1); cues.go()
     expect(speak.mock.calls.map(c => c[0])).toEqual(['3', '2', '1', 'Go!'])
     expect(speak.mock.calls.every(c => c[1].queue === false && c[1].rate === 1.25)).toBe(true)
+  })
+})
+
+describe('style, last set, record and a clip', () => {
+  const HASH = 'a'.repeat(64)
+  const clip = moment => ({ id: 'v1', name: 'Yo', voice: moment, m: { kind: 'audio', hash: HASH, mime: 'audio/wav', size: 10, dur: 1 } })
+
+  test('the last open work set is the last set; a warm-up is not', () => {
+    const a = { entries: [entry(BENCH, [set(40, 5, true, { phase: 'warmup' }), set(80, 8, true), set(80, 8)])] }
+    expect(isLastSet(a, { idx: 0, i: 2 })).toBe(true)
+    expect(isLastSet(a, { idx: 0, i: 0 })).toBe(false)
+  })
+
+  test('a style speaks after the next set, and the last set has its own line', () => {
+    const st = S([entry(BENCH, [set(80, 8, true), set(80, 8)])], { cueStyle: 'calm' })
+    bindCueState(() => st)
+    cues.restStarted(0)
+    const said = speak.mock.calls.map(c => c[0])
+    expect(said[0]).toBe('Set 2, 80 kilos, 8 reps')
+    expect(['Last set. Make it a tidy one.', 'Final set. Good form all the way.']).toContain(said[1])
+  })
+
+  test('plain stays quiet on a record; a style says one', () => {
+    bindCueState(() => S([entry(BENCH, [set(80, 8)])]))
+    cues.record()
+    expect(speak).not.toHaveBeenCalled()
+    bindCueState(() => S([entry(BENCH, [set(80, 8)])], { cueStyle: 'hype' }))
+    cues.record()
+    expect(['NEW RECORD! ARE YOU KIDDING ME?!', 'PERSONAL BEST! SOMEBODY CALL THE NEWS!']).toContain(speak.mock.calls[0][0])
+  })
+
+  test('a clip plays instead of the line, and a missing file falls back to the line', async () => {
+    const play = vi.fn(async () => true)
+    _setClipPlayer(play)
+    bindCueState(() => S([entry(BENCH, [set(80, 8)])], { sounds: [clip('restOver')] }))
+    cues.restOver()
+    await Promise.resolve()
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(speak).not.toHaveBeenCalled()
+
+    play.mockImplementation(async () => false)
+    _resetCueQueue()
+    cues.restOver()
+    await vi.waitFor(() => expect(speak.mock.calls.map(c => c[0])).toEqual(['Rest is over']))
   })
 })
