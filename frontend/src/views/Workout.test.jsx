@@ -1462,7 +1462,8 @@ describe('workout controls: the more menu and the set menu', () => {
     await mount([exercise('plain-bench', [false, false])])
     await act(async () => { container.querySelector('button[aria-label="Set 2"]').dispatchEvent(new dom.Event('click', { bubbles: true })) })
     expect(lastSet().setIdx).toBe(1)
-    expect(lastSet().actions.filter(Boolean).map(it => it.label)).toEqual(['Drop set', 'Rest-pause burst', 'Tempo', 'Bands', 'Remove this set'])
+    expect(lastSet().actions.filter(Boolean).map(it => it.label)).toEqual(['Drop set', 'Rest-pause burst', 'Tempo', 'Bands', 'Colour tag', 'Remove this set'])
+    expect(setItem('Colour tag').sub).toBe('Your own code for this set')
 
     await act(async () => { setItem('Drop set').onClick() })
     expect(mocks.S.active.entries[0].sets[1].drops?.length).toBe(1)
@@ -1470,6 +1471,25 @@ describe('workout controls: the more menu and the set menu', () => {
     await act(async () => { container.querySelector('button[aria-label="Set 2"]').dispatchEvent(new dom.Event('click', { bubbles: true })) })
     await act(async () => { setItem('Remove this set').onClick() })
     expect(mocks.S.active.entries[0].sets.length).toBe(1)
+  })
+
+  it('puts a colour tag on the set from the set menu, with its shape beside the number', async () => {
+    const lastSet = () => mocks.setMenuSheet.mock.calls.at(-1)[0]
+    const lastMenu = () => mocks.menuSheet.mock.calls.at(-1)[0]
+    await mount([exercise('plain-bench', [false, false])])
+    await act(async () => { container.querySelector('button[aria-label="Set 2"]').dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    await act(async () => { lastSet().actions.filter(Boolean).find(it => it.label === 'Colour tag').onClick() })
+    const blue = lastMenu().items.filter(Boolean).find(it => it.label === 'Blue')
+    expect(lastMenu().title).toBe('Colour tag')
+    expect(lastMenu().items.filter(Boolean).map(it => it.label)).toEqual(['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple'])
+    await act(async () => { blue.onClick() })
+    expect(mocks.S.active.entries[0].sets[1].tag).toBe('blue')
+    await unmount()
+    await mount(mocks.S.active.entries)
+    const tagged = container.querySelector('button[aria-label="Set 2, Blue"]')
+    expect(tagged).toBeTruthy()
+    expect(tagged.querySelector('.settag')?.textContent).toBe('★')
+    expect(container.querySelector('button[aria-label="Set 1"]').querySelector('.settag')).toBeNull()
   })
 
   it('brings the legacy button rows back per switch', async () => {

@@ -84,6 +84,7 @@ describe('the workout CSV', () => {
     expect(bench[col('rpe')]).toBe('8.5')
     expect(bench[col('tempo')]).toBe('3-1-1-0')
     expect(bench[col('bands')]).toBe('Red + Yellow')
+    expect(bench[col('set_color')]).toBe('')
   })
 
   it('marks warm-ups, failure, drops, sides, rest-pause and supersets', () => {

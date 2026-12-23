@@ -35,6 +35,7 @@ import { nextAutoHold } from '../lib/auto-hold.js'
 import { editChangesNothing } from '../lib/session-edit.js'
 import { MOBILE } from '../lib/mobile.js'
 import { bandText, setBandsOf, bandsOf, toggleSetBand, starterBands } from '../lib/bands.js'
+import { SET_TAGS, setTagOf, setTagName, withSetTag } from '../lib/set-tags.js'
 import { circuitOf } from '../lib/circuit.js'
 import { decideForgotten, readForgotten, honestEnd } from '../lib/forgotten-workout.js'
 import { showLiveCard, clearLiveCard } from '../lib/live-glance.js'
@@ -145,6 +146,9 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
     return tr ? <span className={'settrend ' + (tr.dir > 0 ? 'up' : tr.dir < 0 ? 'down' : 'same')} aria-hidden="true">{trendGlyph(tr)}</span> : null
   }
   const trendSay = (i, label) => (trends?.[i] ? label + ', ' + trendLabel(trends[i], S.unit) : label)
+  // The set's colour tag: its shape in its colour, beside the number; said with the number.
+  const tagMark = s => { const tag = setTagOf(s); return tag ? <span className="settag" style={{ '--tag': tag.color }} aria-hidden="true">{tag.shape}</span> : null }
+  const tagSay = (s, label) => { const tag = setTagOf(s); return tag ? label + ', ' + setTagName(tag.id) : label }
   // The trophy under a set the moment it is ticked (lib/set-records.js). A saved workout being
   // corrected keeps its marks in the journal, so they are not drawn twice here.
   const recBase = mode === 'reps' && !S.active?.editingWorkoutId && liveRecordsOn(S)
@@ -268,11 +272,29 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
   })
   // The set number is the set's own menu: drop / burst / remove — three things that used to
   // sit as chips and an X on every single row.
+  // The colour tags to pick from: each with its shape and name, the one on the set ticked.
+  const tagSheet = (i, title) => {
+    const cur = setTagOf(entry.sets[i])?.id || null
+    menuSheet({
+      title: t('Colour tag'), subtitle: title,
+      items: [
+        ...SET_TAGS.map(tag => ({
+          lead: <span className="settag big" style={{ '--tag': tag.color }}>{tag.shape}</span>,
+          label: setTagName(tag.id),
+          on: cur === tag.id,
+          onClick: () => mutSet(i, row => withSetTag(row, tag.id)),
+        })),
+        cur && { icon: 'xmark', label: t('No tag'), onClick: () => mutSet(i, row => withSetTag(row, null)) },
+      ],
+    })
+  }
   const openSetMenu = (s, i) => {
     const warm = isWarmupRow(s)
+    const tagHere = setTagOf(s)
+    const setTitle = warm ? t('Warm-up') : t('Set {0}', entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length)
     setMenuSheet({
       entryIdx, setIdx: i,
-      title: (warm ? t('Warm-up') : t('Set {0}', entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length)),
+      title: setTitle,
       subtitle: setLabel(entry.id, s, entry.target),
       actions: [
         !warm && mode === 'reps' && !isRestPauseSet(s) && { icon: 'arrowDown', label: t('Drop set'), sub: t('+ Drop'), onClick: () => addDropRow(i) },
@@ -280,6 +302,7 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
         !warm && cardio && eff && { icon: 'gauge', label: t('How hard it felt'), sub: s.rpe != null ? t('RPE {0}', fmtNum(s.rpe)) : t('Not rated yet'), onClick: () => effortPickerSheet('rpe', s.rpe ?? null, nv => onField(i, 'rpe', nv), { cardio: true }) },
         { icon: 'timer', label: t('Tempo'), sub: s.tempo || entry.target?.tempo || undefined, onClick: () => useUI.getState().openSheet(close => <TempoEditor entryIdx={entryIdx} setIdx={i} close={close} />) },
         { icon: 'link', label: t('Bands'), sub: setBandsOf(s).length ? bandText(setBandsOf(s), bandsOf(S)) : undefined, onClick: () => useUI.getState().openSheet(close => <BandPicker entryIdx={entryIdx} setIdx={i} exerciseId={entry.id} close={close} />) },
+        { icon: 'palette', label: t('Colour tag'), sub: tagHere ? `${tagHere.shape} ${setTagName(tagHere.id)}` : t('Your own code for this set'), onClick: () => tagSheet(i, setTitle) },
         { icon: 'trash', label: t('Remove this set'), danger: true, disabled: entry.sets.length <= 1, onClick: () => onRemoveSetAt(i) },
       ],
     })
@@ -480,7 +503,7 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
             // Unilateral work set: the number sits beside a two-row L/R stack, each side logged
             // and ticked on its own (issue #60).
             <div ref={el => onSetRowRef?.(i, el)} data-tour={lead ? 'set' : undefined} className={'setrow-side' + (s.done ? ' done' : '')}>
-              <button type="button" className="n" aria-label={trendSay(i, t('Set {0}', phaseNum))} title={t('More')} onClick={() => openSetMenu(s, i)}>{phaseNum}{trendMark(i)}</button>
+              <button type="button" className={'n' + (setTagOf(s) ? ' has-tag' : '')} aria-label={trendSay(i, tagSay(s, t('Set {0}', phaseNum)))} title={t('More')} onClick={() => openSetMenu(s, i)}>{phaseNum}{tagMark(s)}{trendMark(i)}</button>
               <div className="side-rows">
                 {sideRow(s, i, 'L', col1, col2, col3)}
                 {sideExtras(s, i, 'L')}
@@ -490,7 +513,7 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
             </div>
           ) : (
           <div ref={el => onSetRowRef?.(i, el)} data-tour={lead ? 'set' : undefined} className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
-            <button type="button" className="n" aria-label={trendSay(i, t('Set {0}', phaseNum))} title={t('More')} onClick={() => openSetMenu(s, i)}>{phaseNum}{trendMark(i)}</button>
+            <button type="button" className={'n' + (setTagOf(s) ? ' has-tag' : '')} aria-label={trendSay(i, tagSay(s, t('Set {0}', phaseNum)))} title={t('More')} onClick={() => openSetMenu(s, i)}>{phaseNum}{tagMark(s)}{trendMark(i)}</button>
             {cell(s, i, col1, 'w')}
             {col2 && cell(s, i, col2, 'r')}
             {col3 && effortCell(s, i, col3)}

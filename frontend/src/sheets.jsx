@@ -46,6 +46,7 @@ import { addWeighIn, allReadings, dailyModeOf, readingTime, removeWeighIn, settl
 import { entryTimes } from './lib/exercise-time.js'
 import { isWarmupRow, hasCompletedWork } from './lib/workout-model.js'
 import { setTrendOn, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel } from './lib/set-trend.js'
+import { setTagOf, setTagName } from './lib/set-tags.js'
 import { savedEntryRecords } from './lib/set-records.js'
 import { RecordBadge } from './components/SetRecord.jsx'
 import { nextUnfinishedUnit } from './lib/supersetFlow.js'
@@ -105,7 +106,7 @@ function MenuSheet({ title, subtitle, items, close }) {
         className={'item menu-item' + (it.danger ? ' danger' : '') + (it.disabled ? ' disabled' : '')}
         aria-disabled={it.disabled || undefined}
         {...tappable(it.disabled ? null : () => { close(); it.onClick && it.onClick() })}>
-        {it.icon && <span className="lrow-i"><Icon name={it.icon} /></span>}
+        {it.lead ? <span className="lrow-i">{it.lead}</span> : it.icon && <span className="lrow-i"><Icon name={it.icon} /></span>}
         <div className="grow"><div className="tt">{it.label}</div>{it.sub && <div className="ss">{it.sub}</div>}</div>
         {it.on != null && <span className={'menu-on' + (it.on ? ' is-on' : '')}><Icon name="check" /></span>}
       </div>)}
@@ -2332,7 +2333,10 @@ function WorkoutDetail({ w, close }) {
     const recs = savedEntryRecords(st, live, e)
     const shown = (e.sets || []).map((s, j) => [s, j]).filter(([s]) => hasCompletedWork(s))
     if (!shown.length) return t('no sets')
-    const mark = (s, j) => <span className="wd-set">{setLabel(e.id, s, e.target, st.bands)}{trends[j] && <span className={'settrend inline ' + (trends[j].dir > 0 ? 'up' : trends[j].dir < 0 ? 'down' : 'same')} role="img" aria-label={trendLabel(trends[j], st.unit)} title={trendLabel(trends[j], st.unit)}>{trendGlyph(trends[j])}</span>}{recs[j]?.length > 0 && <RecordBadge kinds={recs[j]} assisted={isAssisted(e.id)} />}</span>
+    const mark = (s, j) => {
+      const tag = setTagOf(s)
+      return <span className="wd-set">{setLabel(e.id, s, e.target, st.bands)}{trends[j] && <span className={'settrend inline ' + (trends[j].dir > 0 ? 'up' : trends[j].dir < 0 ? 'down' : 'same')} role="img" aria-label={trendLabel(trends[j], st.unit)} title={trendLabel(trends[j], st.unit)}>{trendGlyph(trends[j])}</span>}{recs[j]?.length > 0 && <RecordBadge kinds={recs[j]} assisted={isAssisted(e.id)} />}{tag && <span className="settag" role="img" style={{ '--tag': tag.color }} aria-label={t('Colour tag: {0}', setTagName(tag.id))}>{tag.shape}</span>}</span>
+    }
     if (!shown.some(([s]) => (s.note || '').trim())) {
       return shown.map(([s, j], k) => <span key={j}>{k > 0 && '  ·  '}{mark(s, j)}</span>)
     }

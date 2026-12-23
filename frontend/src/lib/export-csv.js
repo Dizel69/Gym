@@ -13,11 +13,12 @@ import { capWords } from './format.js'
 import { MEASUREMENT_FIELDS, builtinCsvColumn, customCsvColumn, customDisplayValue } from './measurements.js'
 import { hasCompletedWork, isWarmupRow, isSideSet, isRestPauseSet, dropsOf } from './workout-model.js'
 import { bandsCell, bandsOf } from './bands.js'
+import { setTagCell } from './set-tags.js'
 
 export const WORKOUT_COLUMNS = [
   'date', 'start_time', 'end_time', 'workout', 'workout_note', 'exercise', 'exercise_id', 'body_part',
   'superset_id', 'set', 'set_type', 'side', 'weight', 'unit', 'reps', 'rpe', 'rir', 'distance_km',
-  'seconds', 'incline', 'note', 'set_note', 'tempo', 'bands',
+  'seconds', 'incline', 'note', 'set_note', 'tempo', 'bands', 'set_color',
 ]
 
 /** One CSV field, RFC 4180: quoted when it holds a comma, a quote or a line break. */
@@ -71,7 +72,8 @@ const noteOf = row => (typeof row?.note === 'string' ? row.note : '')
 /**
  * Rows of the workout file. `from`/`to` limit it to a stretch of days. Only completed sets are
  * written: an unticked set never happened. A per-side set writes each finished side. A drop-set's
- * drops follow under the same set number. Tempo and bands are the ones already stored on the set.
+ * drops follow under the same set number. Tempo, bands and the colour tag are the ones already
+ * stored on the set. The tag is written on every row of that set, including drops and sides.
  */
 export function workoutRows(S, { from = null, to = null } = {}) {
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
@@ -85,15 +87,16 @@ export function workoutRows(S, { from = null, to = null } = {}) {
       const { ex, name } = exerciseFor(S, e.id)
       if (e.sg && !groups.has(e.sg)) groups.set(e.sg, groups.size + 1)
       const exCells = [name, e.id, ex?.bp || '', e.sg ? groups.get(e.sg) : '']
-      let no = 0, noteLeft = e.note || ''
+      let no = 0, noteLeft = e.note || '', tagNow = ''
       const push = (cells, setNote = '', tempo = '', bands = '') => {
-        rows.push([...head, ...exCells, ...cells, noteLeft, setNote, tempo, bands])
+        rows.push([...head, ...exCells, ...cells, noteLeft, setNote, tempo, bands, tagNow])
         noteLeft = ''
       }
       const cardio = s => !(s.r > 0) && (s.min > 0 || s.speed > 0)
       for (const s of e.sets || []) {
         if (!hasCompletedWork(s)) continue
         no++
+        tagNow = setTagCell(s)
         const type = isWarmupRow(s) ? 'warmup' : s.failure ? 'failure' : isRestPauseSet(s) ? 'restpause' : 'normal'
         let setNote = noteOf(s)
         const effort = x => [x.rpe != null ? n(x.rpe) : '', x.rir != null ? n(x.rir) : '']
