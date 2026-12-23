@@ -212,7 +212,10 @@ export async function syncReminder(S, interactive = false) {
     let perm = await LocalNotifications.checkPermissions()
     if (perm.display !== 'granted' && interactive) perm = await LocalNotifications.requestPermissions()
     if (perm.display !== 'granted') return false
-    const notifications = buildReminderNotifications(S)
+    // Settings → Reminders → Sounds: the chosen file is the notification channel's sound.
+    const { reminderChannel } = await import('./reminder-sounds.js')
+    const channelId = await reminderChannel(S, 'workout').catch(() => null)
+    const notifications = buildReminderNotifications(S).map(n => channelId ? { ...n, channelId } : n)
     if (notifications.length) await LocalNotifications.schedule({ notifications })
     return true
   } catch (e) { return false }

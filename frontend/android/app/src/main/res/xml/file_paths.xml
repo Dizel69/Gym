@@ -2,4 +2,6 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <external-path name="my_images" path="." />
     <cache-path name="my_cache_images" path="." />
+    <!-- The reminder's own sound, read by the system's notification player. -->
+    <files-path name="reminder_sounds" path="reminder-sounds/" />
 </paths>

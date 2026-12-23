@@ -48,6 +48,12 @@ export function addSound(s, { name, m }, id = 's' + Date.now().toString(36) + Ma
 export function removeSound(s, id) {
   s.sounds = (Array.isArray(s.sounds) ? s.sounds : []).filter(e => e?.id !== id)
   if (s.restSound === 'u:' + id) delete s.restSound
+  // A reminder that rang with it goes back to the phone's default (lib/reminder-sounds.js).
+  if (s.reminderSounds && typeof s.reminderSounds === 'object') {
+    const left = Object.fromEntries(Object.entries(s.reminderSounds).filter(([, v]) => v?.tone !== 'u:' + id))
+    if (Object.keys(left).length) s.reminderSounds = left
+    else delete s.reminderSounds
+  }
 }
 
 /** What ends the rest: 'u:<id>' or '' for the usual beeps. A missing sound falls back. */

@@ -8,6 +8,7 @@ import { ACCENTS, todayISO, localTZ, weekStartOf, MONDAY, SUNDAY } from '../lib/
 import { effortOf } from '../lib/history.js'
 import { unlock, playOnSilentSupported } from '../lib/sound.js'
 import OwnSounds from '../components/OwnSounds.jsx'
+import ReminderSounds from '../components/ReminderSounds.jsx'
 import { speak, speechSupported, voiceOpts } from '../lib/speech.js'
 import { sampleCue } from '../lib/spoken-cues.js'
 import { api, webauthnOK, passkeyLogin, passkeyRegister, IS_ANDROID } from '../lib/api.js'
@@ -572,7 +573,10 @@ export default function Settings() {
       </Row>
     </Section>}
 
-    {page === 'reminders' && <NotificationsCard S={S} update={update} toast={toast} />}
+    {page === 'reminders' && <>
+      <NotificationsCard S={S} update={update} toast={toast} />
+      {MOBILE && <ReminderSounds />}
+    </>}
 
     {page === 'equipment' && <EquipmentCard S={S} update={update} />}
 
