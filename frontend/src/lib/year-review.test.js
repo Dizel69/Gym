@@ -44,8 +44,10 @@ describe('year review', () => {
       workout('2026-02-02', { start: 0, end: 20 * 3600000 }),
     ]
     expect(longestWeekRun(workouts, 1)).toBe(2)
+    expect(longestWeekRun(workouts, 1, new Set(['2026-01-19']))).toBe(4)
     expect(yearReview({ unit: 'kg', workouts }, 2026).hours).toBeNull()
     expect(yearReview({ unit: 'kg', workouts }, 2026).streak).toBe(2)
+    expect(yearReview({ unit: 'kg', weekStart: 1, workouts, dayNotes: { '2026-01-21': { tag: 'sick', _ts: 1 } } }, 2026).streak).toBe(4)
   })
 
   it('shows the year on the home screen only from 14 December through 31 December', () => {

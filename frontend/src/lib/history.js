@@ -1,5 +1,5 @@
 // Pure helpers over the state object S (ported 1:1 from the vanilla app).
-import { todayISO, isoOf, weekKey, weekStartOf, fmtNum } from './format.js'
+import { isoOf, fmtNum } from './format.js'
 import { bandText, knownBands } from './bands.js'
 import { cycleOn, scheduleFor } from './week-cycle.js'
 import { isCardio, isHold, isBodyweightEq, isAssisted, betterWeight } from './exercises.js'
@@ -7,6 +7,7 @@ import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, normalizeMode, comp
 import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.js'
 import { isOn } from './modules.js'
 import { hasIncline, inclineFrom, clampIncline } from './incline.js'
+import { streakWeeks as excusedStreakWeeks } from './streak-excuse.js'
 const objectOf = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 // Completed-state-independent work rows whose authoritative mode matches the requested mode.
 const workRowsForMode = (entry = {}, mode = 'reps') => {
@@ -721,19 +722,8 @@ export function moveSupersetUnit(items, index, direction) {
 }
 export function unitOf(units, idx) { return units.find(u => u.includes(idx)) || [idx] }
 
-export function streakWeeks(S) {
-  if (!S.workouts.length) return 0
-  const ws = weekStartOf(S)
-  const weeks = new Set(S.workouts.map(w => weekKey(w.d, ws)))
-  let streak = 0
-  const cur = new Date()
-  for (let i = 0; i < 520; i++) {
-    const wk = weekKey(isoOf(cur), ws)
-    if (weeks.has(wk)) streak++
-    else if (i > 0) break
-    cur.setDate(cur.getDate() - 7)
-  }
-  return streak
+export function streakWeeks(S, today) {
+  return excusedStreakWeeks(S, today)
 }
 
 /**

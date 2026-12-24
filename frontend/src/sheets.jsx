@@ -4,7 +4,7 @@ import { useUI } from './store/useUI.js'
 import { EXDB, EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, categoriesOf, equipmentOf, smOf, searchExercises, exOr, isAssisted, betterWeight, beatsWeight, isCustomEx } from './lib/exercises.js'
 import { mergeExercise, undoMerge, mergePreview, mergeBlocked } from './lib/exercise-merge.js'
 import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile } from './lib/equipment.js'
-import { fmtDate, fmtNum, capWords, fmtVol, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, DAYN, DAYS, weekOrder, weekStartOf, weekDayOffset, MONTHS_LONG, ACCENTS } from './lib/format.js'
+import { fmtDate, fmtNum, capWords, fmtVol, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, DAYN, DAYS, weekOrder, weekStartOf, weekDayOffset, weekKey, MONTHS_LONG, ACCENTS } from './lib/format.js'
 import { lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, workoutVolume, sessionVolume, bodyweightFor, countsBodyweight, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX, streakWeeks } from './lib/history.js'
 import { usesBar, barWeightFor, defaultBarWeight, hasBarOverride, isNoBar } from './lib/bar.js'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.js'
@@ -47,6 +47,8 @@ import { entryTimes } from './lib/exercise-time.js'
 import { isWarmupRow, hasCompletedWork } from './lib/workout-model.js'
 import { setTrendOn, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel } from './lib/set-trend.js'
 import { setTagOf, setTagName } from './lib/set-tags.js'
+import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, canNoteDay, withDayNote } from './lib/day-notes.js'
+import { excusedTagFor, excuseReason } from './lib/streak-excuse.js'
 import { savedEntryRecords } from './lib/set-records.js'
 import { RecordBadge } from './components/SetRecord.jsx'
 import { nextUnfinishedUnit } from './lib/supersetFlow.js'
@@ -2072,9 +2074,54 @@ function DayOverride({ iso, close }) {
       <div className="item" {...tappable(() => set('rest'))}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('Rest / skip this day')}</div></div>{effIds.length === 0 && <Icon name="check" className="accent" />}</div>
       {hasOvr && <div className="item" {...tappable(() => set(''))}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="reset" /></span><div className="grow"><div className="tt">{t('Back to weekly plan')}</div></div></div>}
     </div>
+    {canNoteDay(iso) && !(st.workouts || []).some(w => w.d === iso) && <div className="list" style={{ marginTop: 12 }}>
+      <div className="item" {...tappable(() => { close(); dayNoteSheet(iso) })}>
+        <span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name={dayNoteOf(st, iso)?.tag ? DAY_NOTE_ICON[dayNoteOf(st, iso).tag] : 'note'} /></span>
+        <div className="grow">{dayNoteOf(st, iso)
+          ? <><div className="tt">{dayNoteOf(st, iso).tag ? t(DAY_NOTE_LABEL[dayNoteOf(st, iso).tag]) : t('Day note')}</div>{dayNoteOf(st, iso).text && <div className="ss">{dayNoteOf(st, iso).text}</div>}</>
+          : <div className="tt">{t('Add a note for this day')}</div>}</div>
+        <Icon name={dayNoteOf(st, iso) ? 'pencil' : 'plus'} className="chev" />
+      </div>
+    </div>}
   </>
 }
 export const dayOverrideSheet = iso => ui().openSheet(close => <DayOverride iso={iso} close={close} />)
+
+function DayNote({ iso, close }) {
+  const noteRef = useRef(null)
+  const onNoteFocus = useSheetKeyboard(noteRef)
+  const st = useStore(s => s.S)
+  const update = useStore(s => s.update)
+  const had = dayNoteOf(st, iso)
+  const [tag, setTag] = useState(had?.tag || null)
+  const [text, setText] = useState(had?.text || '')
+  const write = v => {
+    update(s => { s.dayNotes = withDayNote(s.dayNotes, iso, v) })
+    close()
+  }
+  const save = () => {
+    const clean = text.trim().slice(0, NOTE_MAX)
+    if (!tag && !clean && !had) { close(); return }
+    write({ tag, text: clean })
+    toast(tag || clean ? t('Noted. See you next session!') : t('Note removed'))
+  }
+  const remove = () => { write(null); toast(t('Note removed')) }
+  return <>
+    <h3>{fmtDate(iso, true)}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>{t('A sick, travel or injury note can keep this week in the streak.')}</div>
+    <div className="chips" style={{ margin: '0 0 12px' }}>
+      {DAY_NOTE_TAGS.map(k => <button key={k} type="button" className={'chip nocap ichip' + (tag === k ? ' on' : '')} aria-pressed={tag === k}
+        onClick={() => setTag(tag === k ? null : k)}><Icon name={DAY_NOTE_ICON[k]} />{t(DAY_NOTE_LABEL[k])}</button>)}
+    </div>
+    <textarea ref={noteRef} className="input" rows={3} maxLength={NOTE_MAX} value={text}
+      placeholder={t('Anything else? (optional)')}
+      onFocus={onNoteFocus} onChange={e => setText(e.target.value)} />
+    <div style={{ height: 18 }} />
+    <Button variant="primary" onClick={save}>{t('Save')}</Button>
+    {had && <><div style={{ height: 10 }} /><Button variant="ghost" icon="trash" onClick={remove}>{t('Remove note')}</Button></>}
+  </>
+}
+export const dayNoteSheet = iso => ui().openSheet(close => <DayNote iso={iso} close={close} />)
 
 function DayAssign({ day, field = 'week', close }) {
   const st = useStore(s => s.S)
@@ -2408,22 +2455,31 @@ function Calendar({ start, close }) {
   const byDay = {}
   st.workouts.forEach(w => (byDay[w.d] = byDay[w.d] || []).push(w))
   // Which column the 1st sits in, and therefore how many blanks come before it.
-  const ws = weekStartOf(st)
-  const startOffset = weekDayOffset(new Date(y, mo, 1).getDay(), ws)
+  const weekStart = weekStartOf(st)
+  const startOffset = weekDayOffset(new Date(y, mo, 1).getDay(), weekStart)
   const daysIn = new Date(y, mo + 1, 0).getDate()
-  const monthWs = st.workouts.filter(w => w.d.startsWith(y + '-' + String(mo + 1).padStart(2, '0')))
+  const monthPrefix = y + '-' + String(mo + 1).padStart(2, '0')
+  const monthWs = st.workouts.filter(w => w.d.startsWith(monthPrefix))
   const monthVol = monthWs.reduce((a, w) => a + sessionVolume(w, st), 0)
   const monthMs = monthWs.reduce((a, w) => a + Math.max(0, (w.end || w.start) - w.start), 0)
+  const excusedInMonth = []
+  const seenExcused = new Set()
   const cells = []
   for (let i = 0; i < startOffset; i++) cells.push(<div key={'e' + i} />)
   for (let d = 1; d <= daysIn; d++) {
-    const iso = y + '-' + String(mo + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0')
-    const ws = byDay[iso], planned = effectiveRoutineIds(st, iso).length > 0, ovr = st.dayPlan[iso] !== undefined
-    const dotCls = ws ? 'done' : ovr && planned ? 'ovr' : planned ? 'plan' : ''
-    cells.push(<button key={d} className={'cal-d' + (ws ? ' has' : '') + (iso === todayISO() ? ' today' : '')} onClick={() => {
-      if (!ws) { close(); dayOverrideSheet(iso); return }
-      if (ws.length === 1) { close(); workoutDetailSheet(ws[0]); return }
-      close(); ui().openSheet(c2 => <><h3>{fmtDate(iso, true)}</h3><div className="list">{ws.map(w => <WorkoutRow key={w.id} w={w} onClick={() => { c2(); workoutDetailSheet(w) }} />)}</div></>)
+    const iso = monthPrefix + '-' + String(d).padStart(2, '0')
+    const dayWs = byDay[iso], planned = effectiveRoutineIds(st, iso).length > 0, ovr = st.dayPlan[iso] !== undefined
+    const note = dayNoteOf(st, iso)
+    const excused = excusedTagFor(st, iso)
+    if (excused && !seenExcused.has(weekKey(iso, weekStart))) {
+      seenExcused.add(weekKey(iso, weekStart))
+      excusedInMonth.push({ wk: weekKey(iso, weekStart), tag: excused })
+    }
+    const dotCls = dayWs ? 'done' : note ? 'note' : ovr && planned ? 'ovr' : planned ? 'plan' : ''
+    cells.push(<button key={d} className={'cal-d' + (dayWs ? ' has' : '') + (excused ? ' excused' : '') + (iso === todayISO() ? ' today' : '')} onClick={() => {
+      if (!dayWs) { close(); dayOverrideSheet(iso); return }
+      if (dayWs.length === 1) { close(); workoutDetailSheet(dayWs[0]); return }
+      close(); ui().openSheet(c2 => <><h3>{fmtDate(iso, true)}</h3><div className="list">{dayWs.map(w => <WorkoutRow key={w.id} w={w} onClick={() => { c2(); workoutDetailSheet(w) }} />)}</div></>)
     }}><span>{d}</span><i className={dotCls} /></button>)
   }
   return <>
@@ -2433,12 +2489,14 @@ function Calendar({ start, close }) {
       <button className="iconbtn" onClick={() => setCur(new Date(y, mo + 1, 1))} aria-label="Next month"><Icon name="chevronRight" /></button>
     </div>
     <div className="small muted" style={{ textAlign: 'center' }}>{monthWs.length ? `${t(monthWs.length === 1 ? '{0} workout' : '{0} workouts', monthWs.length)} · ${fmtDur(monthMs)} · ${fmtVol(monthVol, st.unit)}` : t('No workouts this month')}</div>
-    <div className="cal-grid">{weekOrder(ws).map(d => <div key={d} className="cal-h">{t(DAYS[d])}</div>)}{cells}</div>
+    <div className="cal-grid">{weekOrder(weekStart).map(d => <div key={d} className="cal-h">{t(DAYS[d])}</div>)}{cells}</div>
     <div className="cal-legend">
       <span><i style={{ background: 'var(--acc)' }} />{t('Trained')}</span>
       <span><i style={{ background: 'var(--label-3)' }} />{t('Planned')}</span>
       <span><i style={{ background: 'var(--orange)' }} />{t('Rescheduled')}</span>
+      {excusedInMonth.length > 0 && <span><i style={{ background: 'var(--indigo)' }} />{t('Day note')}</span>}
     </div>
+    {excusedInMonth.map(({ wk, tag }) => <div key={wk} className="small muted cal-excuse">{t('Week of {0}', fmtDate(wk))}. {excuseReason(tag)}</div>)}
     <div className="small dim" style={{ textAlign: 'center', marginTop: 10 }}>{t('Tap a trained day for details · tap any other day to plan a session')}</div>
   </>
 }

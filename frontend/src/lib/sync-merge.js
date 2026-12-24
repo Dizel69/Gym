@@ -20,6 +20,7 @@
  *   - exWeights: union by exercise, the better `w` for that exercise — larger for an ordinary
  *     lift, smaller on an assistance machine (a PR logged on the other device must not be
  *     forgotten, whichever way it runs); exNotes, barWeights: key union
+ *   - dayNotes: union by day, the later `_ts` of a day that both have; a cleared note stays
  *   - `_ts`: the later of the two; `_rev` dropped (the server sets it); `active` left to the caller
  *
  * Known limit: workouts, weigh-ins and the other lists still have no record of a removal, so one
@@ -32,6 +33,7 @@ import { beatsWeight } from './exercises.js'
 import { applyExerciseMerges } from './exercise-merge.js'
 import { mergeHealthDays } from './health.js'
 import { mergeDay } from './weigh-ins.js'
+import { mergeDayNotes } from './day-notes.js'
 import { normalizeMeasurementsState } from './measurements.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
@@ -213,6 +215,7 @@ export function mergeStates(a, b, { prefer } = {}) {
   if (list(n.favEx).length || list(o.favEx).length) out.favEx = [...new Set([...list(n.favEx), ...list(o.favEx)])]
   out.exWeights = clone(mergeExWeights(n.exWeights, o.exWeights))
   if (n.dayForm || o.dayForm) out.dayForm = clone(mergeDayForm(n.dayForm, o.dayForm))
+  if (n.dayNotes || o.dayNotes) out.dayNotes = clone(mergeDayNotes(o.dayNotes, n.dayNotes))
   // Each module is its own choice: Body off on the phone and themes off on the laptop both hold.
   if (n.modules || o.modules) out.modules = mergeModules(n.modules, o.modules)
   if (n.stackWeights || o.stackWeights) out.stackWeights = clone(mergeStackWeights(n.stackWeights, o.stackWeights))

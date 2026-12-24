@@ -55,6 +55,15 @@ describe('home screen widget snapshot', () => {
     }), { today: '2026-11-19' })
     expect(snap.weekStart).toBe(1)
     expect(snap.weeks).toEqual(['2026-11-09', '2026-11-16'])
+    expect(snap.excused).toEqual([])
+  })
+
+  it('hands the widget the weeks a sick note excused', () => {
+    const snap = buildWidgetSnapshot(state({
+      workouts: [{ d: '2026-11-02' }, { d: '2026-11-16' }],
+      dayNotes: { '2026-11-11': { tag: 'sick', _ts: 1 } },
+    }), { today: '2026-11-19' })
+    expect(snap.excused).toEqual(['2026-11-09'])
   })
 
   it('uses the Russian week word', () => {

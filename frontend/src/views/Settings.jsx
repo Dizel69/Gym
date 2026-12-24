@@ -627,6 +627,10 @@ export default function Settings() {
         accessory="chevron" onClick={() => useUI.getState().openSheet(() => <StreakIconPicker />)}>
         <StreakFlame />
       </Row>}
+      {isOn(S, 'motivation') && <Row icon="cloud" iconTint="var(--indigo)" title={t('Sick and travel weeks')}
+        subtitle={t('A day note saying sick, travelling or injured keeps the streak going.')}>
+        <Switch checked={S.streakExcuse !== false} onChange={v => update(s => { if (v) delete s.streakExcuse; else s.streakExcuse = false })} />
+      </Row>}
       <AppIconPicker toast={toast} />
       <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12, paddingTop: 13, paddingBottom: 14 }}>
         <span className="lrow-t">{t('Accent color')}</span>

@@ -8,6 +8,7 @@ import { deriveSessionName } from './session-merge.js'
 import { todayISO, isoOf, fmtNum, weekKey, weekStartOf, ACCENTS } from './format.js'
 import { getLang, t } from './i18n.js'
 import { isOn } from './modules.js'
+import { excusedWeeks } from './streak-excuse.js'
 
 export const WIDGET_DAYS = 14
 const WRITE_DEBOUNCE_MS = 800
@@ -103,6 +104,7 @@ export function buildWidgetSnapshot(S, { today = todayISO() } = {}) {
     theme: st.theme === 'light' || st.theme === 'system' ? st.theme : 'dark',
     weekStart: ws,
     weeks: isOn(st, 'motivation') ? weeks : [],
+    excused: isOn(st, 'motivation') ? [...excusedWeeks(st).keys()] : [],
     days,
     weight: weightOf(st),
     words: {

@@ -95,8 +95,11 @@ final class GymWidgetDraw {
         JSONArray weekArr = snap.optJSONArray("weeks");
         Set<String> weeks = new HashSet<>();
         if (weekArr != null) for (int i = 0; i < weekArr.length(); i++) weeks.add(weekArr.optString(i));
+        JSONArray excusedArr = snap.optJSONArray("excused");
+        Set<String> excused = new HashSet<>();
+        if (excusedArr != null) for (int i = 0; i < excusedArr.length(); i++) excused.add(excusedArr.optString(i));
         String today = WidgetMath.today();
-        m.streak = WidgetMath.streak(today, snap.optInt("weekStart", 1), weeks);
+        m.streak = WidgetMath.streak(today, snap.optInt("weekStart", 1), weeks, excused);
         m.weeksWord = WidgetMath.weeksWord(m.streak, one, few, many);
         JSONObject weight = snap.optJSONObject("weight");
         if (weight != null) {

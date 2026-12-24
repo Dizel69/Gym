@@ -26,13 +26,20 @@ final class WidgetMath {
     }
 
     static int streak(String today, int weekStart, Collection<String> weeks) {
+        return streak(today, weekStart, weeks, null);
+    }
+
+    static int streak(String today, int weekStart, Collection<String> weeks, Collection<String> excused) {
         if (today == null || weeks == null || weeks.isEmpty()) return 0;
         Calendar c = atNoon(today);
         if (c == null) return 0;
         int n = 0;
         for (int i = 0; i < 520; i++) {
-            if (weeks.contains(weekKey(iso(c), weekStart))) n++;
-            else if (i > 0) break;
+            String wk = weekKey(iso(c), weekStart);
+            if (weeks.contains(wk)) n++;
+            else if (excused == null || !excused.contains(wk)) {
+                if (i > 0) break;
+            }
             c.add(Calendar.DATE, -7);
         }
         return n;

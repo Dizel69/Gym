@@ -4,6 +4,7 @@
 // 14 December through 31 December. Stats shows one month at a time.
 import { isoOf, weekKey, weekStartOf } from './format.js'
 import { lastBW, sessionVolume, workoutVolume, bodyweightFor, countsBodyweight, countsWarmups } from './history.js'
+import { excusedWeeks } from './streak-excuse.js'
 import { isWarmupRow } from './workout-model.js'
 import { estimate1RM } from './onerm.js'
 
@@ -78,16 +79,21 @@ function nextWeek(iso) {
   return isoOf(d)
 }
 
-/** Longest run of weeks that each contain a workout. One week on its own is 1. */
-export function longestWeekRun(workouts, weekStart) {
-  const keys = [...new Set(workouts.map(w => weekKey(w.d, weekStart)))].sort()
+/** Longest run of weeks that each contain a workout. An excused missed week carries the run and adds nothing. One week on its own is 1. */
+export function longestWeekRun(workouts, weekStart, excused = null) {
+  const trained = new Set((workouts || []).map(w => w?.d && weekKey(w.d, weekStart)).filter(Boolean))
+  const keys = [...trained].sort()
+  if (!keys.length) return 0
+  const carry = excused instanceof Map ? new Set(excused.keys())
+    : excused instanceof Set ? excused
+    : new Set(excused || [])
   let best = 0
   let run = 0
-  let prev = null
-  for (const key of keys) {
-    run = prev && nextWeek(prev) === key ? run + 1 : 1
-    if (run > best) best = run
-    prev = key
+  for (let key = keys[0]; key <= keys[keys.length - 1]; key = nextWeek(key)) {
+    if (trained.has(key)) {
+      run++
+      if (run > best) best = run
+    } else if (!carry.has(key)) run = 0
   }
   return best
 }
@@ -307,7 +313,7 @@ export function yearReview(S, year) {
   return {
     year: Number(year),
     ...pack(S, workouts),
-    streak: longestWeekRun(workouts, weekStartOf(S)),
+    streak: longestWeekRun(workouts, weekStartOf(S), excusedWeeks(S)),
     spanDays,
     everyDays: workouts.length > 1 && spanDays > 0 ? Math.max(1, Math.round(spanDays / (workouts.length - 1))) : null,
     progress: progressOf(sorted, S),
@@ -326,7 +332,7 @@ export function monthStats(S, ym) {
   const spanDays = firstDay != null && lastDay != null ? lastDay - firstDay : 0
   return {
     ...base,
-    streak: longestWeekRun(workouts, weekStartOf(S)),
+    streak: longestWeekRun(workouts, weekStartOf(S), excusedWeeks(S)),
     spanDays,
     everyDays: workouts.length > 1 && spanDays > 0 ? Math.max(1, Math.round(spanDays / (workouts.length - 1))) : null,
     progress: progressOf(sorted, S),
