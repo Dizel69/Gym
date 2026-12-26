@@ -16,6 +16,16 @@ describe('completed workout boundary', () => {
     })
   })
 
+  // A set's own rest (#609) is picked for this session; the saved workout doesn't carry it, so
+  // a next session started from it rests as the exercise does.
+  it('never stores a set\'s own rest', () => {
+    const active = { id: 'a', d: '2026-10-19', start: 1000, entries: [{ id: '0025', sets: [
+      { done: true, w: 100, r: 5, restSec: 0 }, { done: true, w: 100, r: 5, restSec: 240 }, { done: true, w: 100, r: 5 },
+    ] }] }
+    const sets = buildCompletedWorkout(active, { end: 2000 }).entries[0].sets
+    expect(sets).toEqual([{ done: true, w: 100, r: 5 }, { done: true, w: 100, r: 5 }, { done: true, w: 100, r: 5 }])
+  })
+
   it('keeps a set note on that set, not on the exercise', () => {
     const active = {
       id: 'w', d: '2026-08-08', start: 1, routineIds: ['r'],

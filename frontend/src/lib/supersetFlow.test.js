@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor } from './supersetFlow.js'
+import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, ownSetRest } from './supersetFlow.js'
 
 const entry = done => ({ sets: done.map(value => ({ done: value })) })
 
@@ -153,6 +153,15 @@ describe('restSecFor', () => {
     for (const v of [false, 'true', 1, null]) {
       expect(restSecFor([{ id: 'a', target: { restOff: v } }], [0], 90), String(v)).toBe(90)
     }
+  })
+})
+
+describe('ownSetRest', () => {
+  it('a set\'s own rest: a number of 0 or more, anything else is none (#609)', () => {
+    expect(ownSetRest({ restSec: 0 })).toBe(0)
+    expect(ownSetRest({ restSec: 90.4 })).toBe(90)
+    for (const v of [undefined, null, -5, '60', NaN]) expect(ownSetRest({ restSec: v }), String(v)).toBeNull()
+    expect(ownSetRest(undefined)).toBeNull()
   })
 })
 

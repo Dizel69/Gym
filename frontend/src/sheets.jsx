@@ -163,6 +163,22 @@ export function setMenuSheet(opts) {
   ui().openSheet(close => <SetMenu {...opts} close={close} />)
 }
 
+// One set's rest for today. The fork picks seconds with the same stepper as the exercise's
+// rest; the wheel is a separate card and is not this sheet.
+function SetRestSheet({ value, onDone, close }) {
+  const [sec, setSec] = useState(Math.max(0, Math.round(Number(value) || 0)))
+  return <>
+    <h3>{t('Rest after this set')}</h3>
+    <Stepper label={t('Rest (s)')} value={sec} step={15} decimal={false}
+      onChange={v => setSec(Math.max(0, Math.min(15 * 60, Math.round(v) || 0)))} />
+    <div style={{ height: 12 }} />
+    <Button variant="primary" onClick={() => { close(); onDone(sec) }}>{t('Done')}</Button>
+  </>
+}
+export function setRestSheet(opts) {
+  ui().openSheet(close => <SetRestSheet {...opts} close={close} />)
+}
+
 // Themed replacement for window.confirm — callback-based (no blocking).
 export function confirmSheet(opts) {
   ui().openSheet(close => <ConfirmDialog {...opts} close={close} />, { kind: 'center', ...(opts.locked ? { locked: true } : {}) })

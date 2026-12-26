@@ -12,9 +12,9 @@ import { canHaveStack, ownedWeightsFor, stepOwned } from '../lib/machine-stack.j
 import { beep, vibrate, unlock } from '../lib/sound.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { api, appBase } from '../lib/api.js'
-import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor } from '../lib/supersetFlow.js'
+import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, ownSetRest } from '../lib/supersetFlow.js'
 import Media from '../components/Media.jsx'
-import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, finishWorkout, workoutCompleteSheet, confirmSheet, exerciseNoteSheet, sessionNoteSheet, renameWorkoutSheet, swapActiveWorkoutExercise, swapActiveWorkoutToBackup, barWeightSheet, stackSheet, menuSheet, setMenuSheet, effortPickerSheet, exerciseHistorySheet, addRoutineToSessionSheet } from '../sheets.jsx'
+import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, finishWorkout, workoutCompleteSheet, confirmSheet, exerciseNoteSheet, sessionNoteSheet, renameWorkoutSheet, swapActiveWorkoutExercise, swapActiveWorkoutToBackup, barWeightSheet, stackSheet, menuSheet, setMenuSheet, setRestSheet, effortPickerSheet, exerciseHistorySheet, addRoutineToSessionSheet } from '../sheets.jsx'
 import { effortColor } from '../lib/effort.js'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
@@ -288,9 +288,50 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
       ],
     })
   }
+  // One set's own rest for this session (#609): null takes it away, 0 is "No timer".
+  // The sheet may outlive the set it was opened for, so a Done after the rows moved does nothing.
+  const setRestAt = (i, sec) => {
+    const at = useStore.getState().S.active
+    const ref = { id: at?.id, entryId: at?.entries?.[entryIdx]?.id, rows: at?.entries?.[entryIdx]?.sets?.length }
+    return () => update(s => {
+      const e = s.active?.entries?.[entryIdx]
+      if (!e || s.active.id !== ref.id || e.id !== ref.entryId || e.sets.length !== ref.rows) return
+      const row = e.sets[i]
+      if (!row) return
+      if (sec == null) delete row.restSec
+      else row.restSec = Math.max(0, Math.min(15 * 60, Math.round(sec)))
+    }, true)
+  }
+  const fmtRest = sec => {
+    const n = Math.max(0, Math.round(Number(sec)) || 0)
+    if (n < 60) return n + 's'
+    return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0')
+  }
+  // What a set rests without a rest of its own, as the flow works it out, so the menu can name it.
+  const setRestDefault = i => {
+    const all = S.active?.entries || []
+    const unit = supersetUnits(all).find(u => u.includes(entryIdx)) || [entryIdx]
+    const work = restSecFor(all, unit, S.restSec)
+    return warmupRestSecFor(entry, i, work)
+  }
+  const openSetRest = i => {
+    const own = ownSetRest(entry.sets[i])
+    const dflt = t('Default ({0})', fmtRest(setRestDefault(i)))
+    menuSheet({
+      title: t('Rest after this set'),
+      items: [
+        { icon: 'timer', label: dflt, on: own == null, onClick: setRestAt(i, null) },
+        { icon: 'pause', label: t('No timer'), on: own === 0, onClick: setRestAt(i, 0) },
+        { icon: 'clock', label: t('Pick a time'), on: own > 0, onClick: () => {
+          setRestSheet({ value: own > 0 ? own : setRestDefault(i), onDone: sec => setRestAt(i, sec > 0 ? sec : 0)() })
+        } },
+      ],
+    })
+  }
   const openSetMenu = (s, i) => {
     const warm = isWarmupRow(s)
     const tagHere = setTagOf(s)
+    const ownRestHere = ownSetRest(s)
     const setTitle = warm ? t('Warm-up') : t('Set {0}', entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length)
     setMenuSheet({
       entryIdx, setIdx: i,
@@ -303,6 +344,7 @@ function ExerciseBlock({ entryIdx, compact, dense, onToggle, onToggleSide, onFie
         { icon: 'timer', label: t('Tempo'), sub: s.tempo || entry.target?.tempo || undefined, onClick: () => useUI.getState().openSheet(close => <TempoEditor entryIdx={entryIdx} setIdx={i} close={close} />) },
         { icon: 'link', label: t('Bands'), sub: setBandsOf(s).length ? bandText(setBandsOf(s), bandsOf(S)) : undefined, onClick: () => useUI.getState().openSheet(close => <BandPicker entryIdx={entryIdx} setIdx={i} exerciseId={entry.id} close={close} />) },
         { icon: 'palette', label: t('Colour tag'), sub: tagHere ? `${tagHere.shape} ${setTagName(tagHere.id)}` : t('Your own code for this set'), onClick: () => tagSheet(i, setTitle) },
+        !S.active?.editingWorkoutId && { icon: 'timer', label: t('Rest after this set'), sub: ownRestHere == null ? t('Default ({0})', fmtRest(setRestDefault(i))) : ownRestHere === 0 ? t('No timer') : fmtRest(ownRestHere), onClick: () => openSetRest(i) },
         { icon: 'trash', label: t('Remove this set'), danger: true, disabled: entry.sets.length <= 1, onClick: () => onRemoveSetAt(i) },
       ],
     })
@@ -1082,7 +1124,9 @@ function ActiveWorkout() {
       const restSec = restSecFor(fresh.entries, freshUnit || [idx], S.restSec)
       // A warm-up ramp set may rest shorter than a work set (the exercise's warmupRestSec); the
       // last ramp set, into the first work set, still gets the working rest.
-      const restAfter = warmupRestSecFor(fresh.entries[idx], i, restSec)
+      // A set given its own rest in its menu (#609) keeps it, whatever the exercise would rest.
+      const ownRest = ownSetRest(fresh.entries[idx].sets[i])
+      const restAfter = ownRest ?? warmupRestSecFor(fresh.entries[idx], i, restSec)
 
       // A re-check of finished work must not navigate or reopen a sheet, but it may still owe
       // you a rest — see restOnRecheck, and the other half of issue #3.

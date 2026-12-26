@@ -3,11 +3,19 @@
 import { bestWeightForEntry } from './history.js'
 import { hasCompletedWork } from './workout-model.js'
 
+// A set's own rest (#609) was for this session only, so it isn't kept with the workout.
+// Rows that never had one stay the same object, so an ordinary session is the shape it always was.
+function finishedRow(set) {
+  if (!set || set.restSec === undefined) return set
+  const { restSec: _ownRest, ...rest } = set
+  return rest
+}
+
 export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snapshotFor } = {}) {
   const entries = (active?.entries || []).map(entry => {
     const completed = {
       id: entry.id,
-      sets: entry.sets,
+      sets: (entry.sets || []).map(finishedRow),
       topW: bestWeightForEntry(entry) || null,
       target: entry.target || null,
       // Which routine this entry came from, and whether it counts for progression. Written

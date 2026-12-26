@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => {
     swapActiveWorkoutToBackup: vi.fn(),
     menuSheet: vi.fn(),
     setMenuSheet: vi.fn(),
+    setRestSheet: vi.fn(),
     effortPickerSheet: vi.fn(),
     exerciseHistorySheet: vi.fn(),
     renameWorkoutSheet: vi.fn(),
@@ -77,6 +78,7 @@ vi.mock('../sheets.jsx', () => ({
   swapActiveWorkoutToBackup: mocks.swapActiveWorkoutToBackup,
   menuSheet: mocks.menuSheet,
   setMenuSheet: mocks.setMenuSheet,
+  setRestSheet: mocks.setRestSheet,
   barWeightSheet: vi.fn(),
   // Both note sheets belong here even though the tests never open one: Workout.jsx reads
   // sessionNoteSheet during render, so a missing export is a render crash, not a no-op.
@@ -1462,7 +1464,7 @@ describe('workout controls: the more menu and the set menu', () => {
     await mount([exercise('plain-bench', [false, false])])
     await act(async () => { container.querySelector('button[aria-label="Set 2"]').dispatchEvent(new dom.Event('click', { bubbles: true })) })
     expect(lastSet().setIdx).toBe(1)
-    expect(lastSet().actions.filter(Boolean).map(it => it.label)).toEqual(['Drop set', 'Rest-pause burst', 'Tempo', 'Bands', 'Colour tag', 'Remove this set'])
+    expect(lastSet().actions.filter(Boolean).map(it => it.label)).toEqual(['Drop set', 'Rest-pause burst', 'Tempo', 'Bands', 'Colour tag', 'Rest after this set', 'Remove this set'])
     expect(setItem('Colour tag').sub).toBe('Your own code for this set')
 
     await act(async () => { setItem('Drop set').onClick() })
@@ -1490,6 +1492,55 @@ describe('workout controls: the more menu and the set menu', () => {
     expect(tagged).toBeTruthy()
     expect(tagged.querySelector('.settag')?.textContent).toBe('★')
     expect(container.querySelector('button[aria-label="Set 1"]').querySelector('.settag')).toBeNull()
+  })
+
+  // #609: one set's rest, from its menu, this session only.
+  it('gives one set its own rest: No timer, a picked time, and back to the default', async () => {
+    const lastSet = () => mocks.setMenuSheet.mock.calls.at(-1)[0]
+    const lastMenu = () => mocks.menuSheet.mock.calls.at(-1)[0]
+    const setItem = label => lastSet().actions.filter(Boolean).find(it => it.label === label)
+    const menuItem = label => lastMenu().items.filter(Boolean).find(it => it.label === label)
+    await mount([exercise('ramped-squat', [false, false, false, false], {
+      target: { mode: 'reps', reps: 6, weight: 125, bodyweight: false, restSec: 150 },
+      sets: [{ w: 125, r: 6, done: false }, { w: 125, r: 6, done: false }, { w: 125, r: 6, done: false }, { w: 125, r: 6, done: false }],
+    })])
+    const openSet = async label => { await act(async () => { container.querySelector(`button[aria-label="${label}"]`).dispatchEvent(new dom.Event('click', { bubbles: true })) }) }
+    await openSet('Set 1')
+    expect(setItem('Rest after this set').sub).toBe('Default (2:30)')
+    await act(async () => { setItem('Rest after this set').onClick() })
+    expect(lastMenu().items.filter(Boolean).map(it => it.label)).toEqual(['Default (2:30)', 'No timer', 'Pick a time'])
+    await act(async () => { menuItem('No timer').onClick() })
+    expect(mocks.S.active.entries[0].sets[0].restSec).toBe(0)
+
+    await openSet('Set 2')
+    await act(async () => { setItem('Rest after this set').onClick() })
+    await act(async () => { menuItem('Pick a time').onClick() })
+    const picked = mocks.setRestSheet.mock.calls.at(-1)[0]
+    expect(picked).toMatchObject({ value: 150 })
+    await act(async () => { picked.onDone(240) })
+    expect(mocks.S.active.entries[0].sets[1].restSec).toBe(240)
+    await rerender()
+    await openSet('Set 2')
+    expect(setItem('Rest after this set').sub).toBe('4:00')
+
+    await toggleSet(0)
+    expect(mocks.startRest).toHaveBeenLastCalledWith(0, 0, expect.any(Function))
+    await toggleSet(1)
+    expect(mocks.startRest).toHaveBeenLastCalledWith(240, 0, expect.any(Function))
+    await toggleSet(2)
+    expect(mocks.startRest).toHaveBeenLastCalledWith(150, 0, expect.any(Function))
+
+    await openSet('Set 2')
+    await act(async () => { setItem('Rest after this set').onClick() })
+    await act(async () => { menuItem('Default (2:30)').onClick() })
+    expect('restSec' in mocks.S.active.entries[0].sets[1]).toBe(false)
+  })
+
+  it('has no set rest in the editor of a saved workout', async () => {
+    const lastSet = () => mocks.setMenuSheet.mock.calls.at(-1)[0]
+    await mount([exercise('plain-bench', [true, true])], 0, { active: { editingWorkoutId: 'saved' } })
+    await act(async () => { container.querySelector('button[aria-label="Set 1"]').dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    expect(lastSet().actions.filter(Boolean).find(it => it.label === 'Rest after this set')).toBeFalsy()
   })
 
   it('brings the legacy button rows back per switch', async () => {

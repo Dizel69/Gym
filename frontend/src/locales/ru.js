@@ -2303,4 +2303,7 @@ export default {
   "Move {0} up": "{0} выше",
   "Move {0} down": "{0} ниже",
   "Shows up when there is something to show": "Появится, когда будет что показать",
+  "Rest after this set": "Отдых после этого подхода",
+  "Default ({0})": "По умолчанию ({0})",
+  "Pick a time": "Выбрать время",
 }
