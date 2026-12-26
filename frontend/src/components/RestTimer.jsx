@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { Button } from './ui.jsx'
@@ -20,6 +20,16 @@ export default function RestTimer() {
     document.body.classList.toggle('resting', !!on)
     return () => document.body.classList.remove('resting')
   }, [!!on])
+  // A rest that ran out counts on from its end (#1979): +0:23 under Ready. Its own tick,
+  // because the rest countdown stops once the bar is Ready.
+  const readyAt = timer?.ready && !work && !countIn ? timer.endsAt : null
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (readyAt == null) return
+    setNow(Date.now())
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [readyAt])
   if (!on) return null
 
   if (countIn) return (
@@ -46,18 +56,23 @@ export default function RestTimer() {
       <Button size="sm" variant="primary" icon="check" onClick={finishWorkEarly}>{t('Done')}</Button>
     </div>
   )
-  const finale = timer.left > 0 && timer.left <= 5
+  const ready = !!timer.ready
+  const finale = !ready && timer.left > 0 && timer.left <= 5
+  const over = ready && Number.isFinite(timer.endsAt) ? Math.max(0, Math.floor((now - timer.endsAt) / 1000)) : 0
   // Three controls plus the clock don't fit one line on a phone — at 360px the bar is left
   // with about 30px and stops saying anything. So the rest variant stacks: clock and bar
   // read at a glance, controls get their own row. The last five seconds drop the clock for
   // the number itself. −15 and +15 sit together; Skip is at the far edge.
+  // Ready keeps the bar: the clock counts on from the end, and Ready sits under it.
   return (
-    <div id="timer" data-tour="rest" className={finale ? 'rest finale' : 'rest'}>
+    <div id="timer" data-tour="rest" className={'rest' + (finale ? ' finale' : '') + (ready ? ' ready' : '')}>
       <div className="head">
-        <div className="t" key={finale ? timer.left : 'clock'}>{finale ? timer.left : clock(timer.left)}</div>
-        {finale
-          ? <div className="lbl">{t('Rest')}</div>
-          : <div className="bar"><i style={{ width: (timer.left / timer.total) * 100 + '%' }} /></div>}
+        <div className="t" key={ready ? 'over' : finale ? timer.left : 'clock'}>{ready ? '+' + clock(over) : finale ? timer.left : clock(timer.left)}</div>
+        {ready
+          ? <div className="lbl" role="status">{t('Ready!')}</div>
+          : finale
+            ? <div className="lbl">{t('Rest')}</div>
+            : <div className="bar"><i style={{ width: (timer.left / timer.total) * 100 + '%' }} /></div>}
       </div>
       <div className="acts">
         <Button size="sm" icon="minus" onClick={() => addRest(-15)}>15s</Button>

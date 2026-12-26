@@ -1165,6 +1165,8 @@ body.chips-dragging *{cursor:inherit}
   animation:restpop .35s var(--ease);
 }
 #timer.rest.finale .lbl{font-size:15px;font-weight:650;color:var(--label)}
+/* Ready: the rest ran out and the clock counts on. The label takes the bar's place. */
+#timer.rest.ready .lbl{flex:1;font-size:15px;font-weight:650;color:var(--label)}
 @keyframes restpop{from{transform:scale(1.28)}to{transform:none}}
 /* 3, 2, 1 before a hold that starts itself. Same stack as the rest bar: the number
    reads on its own, the two buttons get the row under it. */

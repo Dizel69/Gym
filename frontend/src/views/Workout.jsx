@@ -1131,7 +1131,10 @@ function ActiveWorkout() {
       // A re-check of finished work must not navigate or reopen a sheet, but it may still owe
       // you a rest — see restOnRecheck, and the other half of issue #3.
       if (!progress.isNew) {
-        if (!restBeforeWarmup && restOnRecheck({ timerRunning: !!useUI.getState().timer, unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startRest(restAfter, idx)
+        // A rest that already ran out and only shows Ready is not running: correcting the set
+        // may still owe the rest you are about to take. A countdown that is still going stays.
+        const restNow = useUI.getState().timer
+        if (!restBeforeWarmup && restOnRecheck({ timerRunning: !!restNow && !restNow.ready, unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startRest(restAfter, idx)
         return
       }
 
@@ -1214,7 +1217,7 @@ function ActiveWorkout() {
         A: fresh,
         prefs: readForgotten(),
         askedAt: askedRef.current,
-        resting: !!useUI.getState().timer,
+        resting: !!(useUI.getState().timer && !useUI.getState().timer.ready),
         restSec: useStore.getState().S.restSec,
         activeAt: touchRef.current,
       })

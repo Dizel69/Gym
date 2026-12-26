@@ -2306,4 +2306,5 @@ export default {
   "Rest after this set": "Отдых после этого подхода",
   "Default ({0})": "По умолчанию ({0})",
   "Pick a time": "Выбрать время",
+  "Ready!": "Готово",
 }

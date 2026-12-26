@@ -119,7 +119,7 @@ export const useUI = create((set, get) => ({
     cues.restStarted(forIdx)
     timerTick = () => {
       const tm = get().timer
-      if (!tm) return
+      if (!tm || tm.ready) return
       const left = Math.max(0, Math.round((tm.endsAt - Date.now()) / 1000))
       const seenLive = !document.hidden && pageHiddenAt === null
       if (!document.hidden) pageHiddenAt = null
@@ -132,12 +132,25 @@ export const useUI = create((set, get) => ({
           cues.restOver()
         }
         const cb = restDone
-        // Hidden: the native alert is what reaches another app. Cancelling it here
-        // races the alarm and leaves Telegram silent. On screen, the beep is enough.
-        get().stopRest({ keepAlert: !seenLive })
-        // A hold that starts itself takes the screen instead of the "rest over" toast.
-        // Hidden, the phone was not here for the 3, 2, 1, so the rest ends as it always did.
-        if (seenLive && cb && cb()) return
+        restDone = null
+        // A hold that starts itself takes the screen instead of Ready. Hidden, the phone
+        // was not here for the 3, 2, 1, so the rest ends as it always did — and the bar
+        // stays on Ready so the overtime is there when the app comes back.
+        if (seenLive && cb && cb()) {
+          // Hidden: the native alert is what reaches another app. Cancelling it here
+          // races the alarm and leaves Telegram silent. On screen, the beep is enough.
+          get().stopRest({ keepAlert: !seenLive })
+          return
+        }
+        // The rest is over, and the bar stays: Ready, then how long since it ended (#1979).
+        // The countdown stops here. The overtime clock is the bar's own once-a-second tick.
+        if (timerInt) clearInterval(timerInt); timerInt = null
+        if (timerTick) document.removeEventListener('visibilitychange', timerTick); timerTick = null
+        cancelPushRestTimer()
+        // On screen the beep already sounded, so the native alert can go. Hidden, it is
+        // the only thing that rings a rest that ran out while the app was away.
+        if (seenLive) cancelRestNotification()
+        set({ timer: { ...tm, left: 0, ready: true } })
         // The toast stays even when the rest ran out while the app was hidden: a guest, or anyone
         // without push permission, gets no notification, and a countdown that silently vanishes
         // on reopen reads like a bug. Only the loud parts (beep, vibration, flash) are gated.
@@ -155,6 +168,13 @@ export const useUI = create((set, get) => ({
   addRest(sec) {
     const tm = get().timer
     if (!tm) return
+    // A rest that already ran out has nothing left to add to. +15 starts a fresh rest of that
+    // length; taking time off dismisses Ready, the same as Skip.
+    if (tm.ready) {
+      if (sec > 0) get().startRest(sec, tm.forIdx)
+      else get().stopRest()
+      return
+    }
     const left = tm.left + sec
     // taking off more than is left means "I'm ready now" — same as skipping, and it keeps a
     // negative duration out of both the progress bar and the server-side push schedule

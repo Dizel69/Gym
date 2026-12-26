@@ -76,7 +76,8 @@ describe('opt-in timer screen flash', () => {
     vi.setSystemTime(Date.now() + 91_000)   // deadline passes with no ticks — the app was actually closed/suspended
     goVisible()                             // reopening re-fires visibilitychange, which is how the bug used to trigger
     expect(useUI.getState().timerFlashId).toBe(0)
-    expect(useUI.getState().timer).toBe(null)
+    expect(useUI.getState().timer?.ready).toBe(true)
+    expect(useUI.getState().timer?.left).toBe(0)
   })
 
   it('does not flash a timed exercise that finishes while the app is hidden', () => {
@@ -116,6 +117,7 @@ describe('hold that starts itself', () => {
     })
     vi.advanceTimersByTime(1000)
     expect(useUI.getState().toastMsg).toBe('')
+    expect(useUI.getState().timer).toBe(null)
     expect(useUI.getState().countIn.left).toBe(3)
     vi.advanceTimersByTime(3000)
     expect(go).toHaveBeenCalledOnce()
@@ -137,5 +139,50 @@ describe('hold that starts itself', () => {
     vi.advanceTimersByTime(1000)
     expect(useUI.getState().toastMsg).toBe('Rest over — next set!')
     expect(useUI.getState().countIn).toBe(null)
+    expect(useUI.getState().timer?.ready).toBe(true)
+  })
+})
+
+describe('rest that has run out', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    useUI.setState({ timer: null, work: null, countIn: null, toastMsg: '' })
+  })
+  afterEach(() => {
+    useUI.getState().stopRest()
+    vi.useRealTimers()
+  })
+
+  it('stays on Ready instead of disappearing', () => {
+    useUI.getState().startRest(1, 3)
+    vi.advanceTimersByTime(1000)
+    expect(useUI.getState().timer).toMatchObject({ left: 0, ready: true, forIdx: 3 })
+    vi.advanceTimersByTime(23_000)
+    expect(useUI.getState().timer?.ready).toBe(true)
+  })
+
+  it('skip dismisses Ready and does not start a hold that already had its chance', () => {
+    const go = vi.fn(() => false)
+    useUI.getState().startRest(1, 0, go)
+    vi.advanceTimersByTime(1000)
+    expect(go).toHaveBeenCalledOnce()
+    useUI.getState().skipRest()
+    expect(useUI.getState().timer).toBe(null)
+    expect(go).toHaveBeenCalledOnce()
+  })
+
+  it('+15 after Ready starts a fresh rest of that length', () => {
+    useUI.getState().startRest(1, 2)
+    vi.advanceTimersByTime(1000)
+    useUI.getState().addRest(15)
+    expect(useUI.getState().timer).toMatchObject({ left: 15, total: 15, forIdx: 2 })
+    expect(useUI.getState().timer.ready).toBeFalsy()
+  })
+
+  it('−15 after Ready dismisses the bar', () => {
+    useUI.getState().startRest(1, 0)
+    vi.advanceTimersByTime(1000)
+    useUI.getState().addRest(-15)
+    expect(useUI.getState().timer).toBe(null)
   })
 })
