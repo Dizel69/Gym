@@ -6,7 +6,7 @@
 // decline even when its muscle is kept fresh by other work. Muscle mapping is
 // catalogue-first (EXIDX), exactly like the fatigue/strength maps, falling back to the
 // logged snapshot (muscleWeights) for exercises no longer in the catalogue.
-import { best1RM } from './onerm.js'
+import { best1RM, e1rmSpread } from './onerm.js'
 import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, halfLifeDecay } from './recovery.js'
 import { musclesOf, CHEST_HEADS } from './muscles.js'
 import { EXIDX } from './exercises.js'
@@ -108,6 +108,8 @@ export function strengthExerciseRows(S, now) {
       name: resolvedExerciseName(entry) || id,
       est: best.est,
       estDate: best.d,
+      // How far the formulas disagree about it, or null for a single to failure.
+      spread: e1rmSpread(best),
       primary: primaryMuscleOf(entry) ? primaryMuscleOf(entry).slug : null,
       decay,
       current: round1(best.est * decay),
@@ -142,6 +144,7 @@ export function strengthExerciseRowsForMuscle(S, now, slug) {
         primary: primary ? primary.slug : null,
         est: best.est,
         estDate: best.d,
+        spread: e1rmSpread(best),
         decay,
         current: round1(best.est * decay),
       })

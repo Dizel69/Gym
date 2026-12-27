@@ -28,7 +28,7 @@ import { stampRoutine } from './lib/sync-merge.js'
 import { workoutCardModel, paintWorkoutCard, shareWorkoutCard, sharePrefs, SHARE_TEMPLATES, SHARE_ELEMENTS } from './lib/workout-card.js'
 import { isOn } from './lib/modules.js'
 import { scheduleFor } from './lib/week-cycle.js'
-import { estimate1RM, best1RM, is1RMRecord, REP_CAP } from './lib/onerm.js'
+import { estimate1RM, estimate1RMRange, best1RM, e1rmSpread, is1RMRecord, REP_CAP } from './lib/onerm.js'
 import { StrengthLevelBlock } from './components/StrengthLevel.jsx'
 import { exerciseHistory, planWeightPoints } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
@@ -821,10 +821,16 @@ function OneRM({ ex }) {
   const [w, setW] = useState(best ? best.w : (st.exWeights[ex.id] || {}).w || 20)
   const [r, setR] = useState(best ? best.r : 5)
   const est = estimate1RM(w, r)
+  const estRange = estimate1RMRange(w, r)
+  const bestSpread = e1rmSpread(best)
+  const rangeText = range => range && range.high - range.low >= 0.1
+    ? ' (' + fmtNum(range.low) + '–' + fmtNum(range.high) + ')'
+    : ''
   return <>
     <h4 className="sec">{t('Estimated 1RM')}</h4>
     {best && <div className="small" style={{ marginBottom: 8 }}>
       {t('From your log:')} <b className="accent">{fmtNum(best.est)} {st.unit}</b>
+      {bestSpread && <span className="dim e1-range">{rangeText(bestSpread)}</span>}
       <span className="dim"> · {t('{0} × {1} on {2}', fmtNum(best.w) + ' ' + st.unit, best.side ? t('{0} per side', best.r) : best.r, fmtDate(best.d, true))}</span>
     </div>}
     <div className="row cfgrow" style={{ marginBottom: 10 }}>
@@ -833,7 +839,10 @@ function OneRM({ ex }) {
     </div>
     <div className="row between" style={{ marginBottom: 4 }}>
       <span className="muted small">{t('Estimate')}</span>
-      <b className="accent" style={{ fontSize: 20 }}>{est === null ? '—' : fmtNum(est) + ' ' + st.unit}</b>
+      <span>
+        <b className="accent" style={{ fontSize: 20 }}>{est === null ? '—' : fmtNum(est) + ' ' + st.unit}</b>
+        {est !== null && estRange && estRange.high - estRange.low >= 0.1 && <span className="dim e1-range">{rangeText(estRange)}</span>}
+      </span>
     </div>
     <div className="small dim">{est === null
       ? t('Enter a weight and 1–{0} reps — beyond that an estimate is guesswork.', REP_CAP)
@@ -981,6 +990,7 @@ function ExerciseHistory({ exId }) {
   if (rel.length >= 2) curves.push({ value: 'bodyweight', label: t('Bodyweight') })
   const unit = h.metric === 'weight' ? st.unit : h.metric === 'reps' ? t('reps') : h.metric === 'sec' ? 's' : t('min')
   const e1Best = useMemo(() => Math.max(0, ...h.e1rmPoints.map(p => p.y)), [h])
+  const e1Spread = e1rmSpread(best1RM(st, exId))
   if (!h.total) return <>
     <h3 className="capitalize">{exerciseNameFor(ex)}</h3>
     <div className="empty"><div className="ico"><Icon name="history" /></div>{t('No sessions logged yet')}</div>
@@ -1000,6 +1010,7 @@ function ExerciseHistory({ exId }) {
     <div className="small row" style={{ margin: '6px 0 4px', gap: 5 }}>
       <Icon name="trophy" style={{ fontSize: 14, color: 'var(--yellow)' }} />
       {t('Best:')} <b className="accent">{fmtNum(onRel ? relBest : onE1 ? e1Best : h.best)} {onRel ? t('% BW') : onE1 ? st.unit : unit}</b>
+      {onE1 && e1Spread && <span className="dim e1-range"> ({fmtNum(e1Spread.low)}–{fmtNum(e1Spread.high)})</span>}
     </div>
     <h4 className="sec">{h.sessions.length < h.total ? t('Last {0} sessions', h.sessions.length) : t('Sessions')}</h4>
     <div className="list">

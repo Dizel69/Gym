@@ -77,6 +77,8 @@ describe('strengthExerciseRows', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0].est).toBe(102) // 85x6, not 80x8, not the 40x8 warm-up
     expect(rows[0].estDate).toBe('2026-08-05')
+    expect(rows[0].spread.low).toBeLessThan(rows[0].est)
+    expect(rows[0].spread.high).toBeGreaterThan(rows[0].est)
     expect(rows[0].primary).toBe('mid-chest')
   })
 

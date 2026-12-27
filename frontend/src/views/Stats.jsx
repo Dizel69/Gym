@@ -17,7 +17,7 @@ import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery
 import TodaySuggestion from '../components/TodaySuggestion.jsx'
 import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.js'
 import { fatigueStateOf } from '../lib/recovery-view.js'
-import { e1rmSeries, best1RM } from '../lib/onerm.js'
+import { e1rmSeries, best1RM, e1rmSpread } from '../lib/onerm.js'
 import { relativeSeries } from '../lib/relative-strength.js'
 import { StrengthLevelsCard } from '../components/StrengthLevel.jsx'
 import { WeeklySetsCard } from '../components/WeeklySets.jsx'
@@ -246,7 +246,7 @@ function MuscleBalance({ S }) {
                   ? <span className="dim" style={{ fontSize: 11, marginLeft: 6 }}>{t('primary')}</span>
                   : <span className="dim" style={{ fontSize: 11, marginLeft: 6 }}>{t('secondary')}</span>}
               </span>
-              <span className="small dim" style={{ display: 'block', fontWeight: 400 }}>{t('Est. 1RM')}: {fmtNum(row.est)} {S.unit} · {fmtDate(row.estDate, true)}</span>
+              <span className="small dim" style={{ display: 'block', fontWeight: 400 }}>{t('Est. 1RM')}: {fmtNum(row.est)} {S.unit}{row.spread && <span className="e1-range"> ({fmtNum(row.spread.low)}–{fmtNum(row.spread.high)})</span>} · {fmtDate(row.estDate, true)}</span>
             </span>
             <span className="bar" style={{ alignSelf: 'center' }}><i style={{ width: '100%', background: 'linear-gradient(to right, var(--acc) ' + Math.round(row.decay * 100) + '%, var(--surface-2) ' + Math.round(row.decay * 100) + '%)' }} /></span>
             <span className="v" style={{ alignSelf: 'center' }}>{fmtNum(row.current)} {S.unit}<span className="dim"> · {Math.round(row.decay * 100)}%</span></span>
@@ -452,6 +452,7 @@ function ExerciseProgress() {
   )
   const e1ChartPts = useMemo(() => e1Pts.map(p => ({ t: p.t, y: p.y, d: p.d })), [e1Pts])
   const e1Best = curEx && curMode === 'reps' ? best1RM(S, curEx) : null
+  const e1Spread = e1rmSpread(e1Best)
   const showE1 = e1Pts.length > 0
   // The lift as a share of the body weight that day. Dates stay across; the line
   // rises only when the load grew faster than body weight. A flat 100% top-set
@@ -528,7 +529,7 @@ function ExerciseProgress() {
             <span className="muted">{fmtDate(p.d, true)}</span><span>{p.sets.map(s => setLabel(curEx, s, p.target)).join('  ')}</span></div>)}</div>
           <div className="small dim" style={{ marginTop: 8 }}>
             {onRel ? (relUsed === 'top' ? t('Heaviest set as a share of body weight, per workout') : t('Estimated 1RM as a share of body weight, per workout')) : onEff ? t('Average effort per workout') : onE1 ? t('Estimated 1RM per workout') : curCardio ? t('Top speed per workout') : curTimed ? t('Longest hold per workout') : repsOnly ? t('Most reps in a set per workout') : t('Best set weight per workout')}
-            {onEff ? '' : onRel ? <> · {t('Best:')}{' '}<b className="accent">{fmtNum(Math.max(0, ...relPts.map(p => p.y * 100)))} {t('% BW')}</b></> : <> · {t('Best:')}{' '}<b className="accent">{fmtNum(onE1 ? e1Best.est : exBest)} {onE1 ? S.unit : exUnit}</b></>}
+            {onEff ? '' : onRel ? <> · {t('Best:')}{' '}<b className="accent">{fmtNum(Math.max(0, ...relPts.map(p => p.y * 100)))} {t('% BW')}</b></> : <> · {t('Best:')}{' '}<b className="accent">{fmtNum(onE1 ? e1Best.est : exBest)} {onE1 ? S.unit : exUnit}</b>{onE1 && e1Spread && <span className="dim e1-range"> ({fmtNum(e1Spread.low)}–{fmtNum(e1Spread.high)})</span>}</>}
           </div>
           {onRel && relPts.length >= 2 && <div className="small dim" style={{ marginTop: 4 }}>
             {t('Body weight over this period: {0} → {1}. Bodyweight and assisted exercises count your body weight as part of the load.', fmtNum(relPts[0].bw) + ' ' + S.unit, fmtNum(relPts[relPts.length - 1].bw) + ' ' + S.unit)}

@@ -25,6 +25,29 @@ export const FORMULAS = {
 }
 export const DEFAULT_FORMULA = 'epley'
 
+// The spread beside an estimate is how far the usual models disagree at those reps
+// (upstream 1.4.7). The estimate itself stays Epley: these readings are only the ends
+// of the range, they do not replace the number. A single to failure is a measurement,
+// so the range collapses and the UI shows nothing beside it.
+const SPREAD_FORMULAS = {
+  ...FORMULAS,
+  // O'Conner — w · (1 + r/40)
+  oconner: (w, r) => w * (1 + r / 40),
+  // Mayhew et al. 1992
+  mayhew: (w, r) => (w * 100) / (52.2 + 41.9 * Math.exp(-0.055 * r)),
+  // Wathan 1994
+  wathan: (w, r) => (w * 100) / (48.8 + 53.8 * Math.exp(-0.075 * r)),
+  // Lander 1985
+  lander: (w, r) => (w * 100) / (101.3 - 2.67123 * r),
+}
+// RIR %1RM map (Tuchscherer), index 0 = 1 rep to failure. Used only as one more reading
+// in the spread, the same way upstream 1.4.7 reads it. The estimate does not take RIR.
+const RIR_PCT = [
+  100, 95.5, 92.2, 89.2, 86.3, 83.7, 81.1, 78.6, 76.2, 73.9,
+  71.7, 69.5, 67.5, 65.5, 63.6,
+]
+const round1 = x => Math.round(x * 10) / 10
+
 // Estimate a 1RM from one set. Returns null for anything it cannot honestly answer:
 // missing/zero/negative load, no reps, non-finite input, or more reps than REP_CAP.
 // A single rep is not an estimate — it is the measurement — and comes back unchanged.
@@ -38,6 +61,34 @@ export function estimate1RM(w, r, formula = DEFAULT_FORMULA) {
   const est = reps === 1 ? weight : fn(weight, Math.round(reps))
   if (!isFinite(est) || est <= 0) return null
   return Math.round(est * 10) / 10
+}
+
+// The same estimate with the spread of the models at those reps: `mid` is what
+// estimate1RM() says, `low`/`high` are how far the readings disagree. A single rep
+// is a measurement, so low and high equal mid.
+export function estimate1RMRange(w, r, formula = DEFAULT_FORMULA) {
+  const mid = estimate1RM(w, r, formula)
+  if (mid == null) return null
+  const reps = Math.round(Number(r))
+  if (reps <= 1) return { low: mid, mid, high: mid }
+  const weight = Number(w)
+  const idx = Math.min(Math.max(reps - 1, 0), RIR_PCT.length - 1)
+  const readings = [...Object.values(SPREAD_FORMULAS).map(f => f(weight, reps)), (weight * 100) / RIR_PCT[idx]]
+  return {
+    low: Math.min(round1(Math.min(...readings)), mid),
+    mid,
+    high: Math.max(round1(Math.max(...readings)), mid),
+  }
+}
+
+// How far the models spread around a best estimate, scaled to that estimate so a
+// bodyweight lift's own reading keeps its meaning. Null when they agree (one rep).
+export function e1rmSpread(best, formula = DEFAULT_FORMULA) {
+  if (!best || !(best.est > 0)) return null
+  const range = estimate1RMRange(best.w, best.r, formula)
+  if (!range || !(range.mid > 0) || range.high - range.low < 0.1) return null
+  const k = best.est / range.mid
+  return { low: round1(range.low * k), high: round1(range.high * k) }
 }
 
 // A per-side row stores the total in `r` (12 left + 12 right = 24) and each arm on its own.

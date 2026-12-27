@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { estimate1RM, bestSetOf, e1rmSeries, best1RM, is1RMRecord, REP_CAP, FORMULAS } from './onerm.js'
+import { estimate1RM, bestSetOf, e1rmSeries, best1RM, is1RMRecord, REP_CAP, FORMULAS, estimate1RMRange, e1rmSpread } from './onerm.js'
 
 describe('estimate1RM', () => {
   it('returns the load unchanged for a single rep', () => {
@@ -59,6 +59,41 @@ describe('estimate1RM', () => {
 
   it('falls back to the default for an unknown formula name', () => {
     expect(estimate1RM(100, 5, 'nope')).toBe(estimate1RM(100, 5))
+  })
+})
+
+describe('estimate1RMRange', () => {
+  it('keeps Epley in the middle and the models around it, 100 × 5 reading 112.5–119', () => {
+    const r = estimate1RMRange(100, 5)
+    expect(r.mid).toBe(116.7)
+    expect(r.low).toBe(112.5)
+    expect(r.high).toBe(119)
+    expect(estimate1RMRange(100, 5, 'nope')).toEqual(r)
+  })
+
+  it('has no spread for a single to failure: that is a measurement', () => {
+    expect(estimate1RMRange(100, 1)).toEqual({ low: 100, mid: 100, high: 100 })
+  })
+
+  it('has no answer past the rep cap or without a load', () => {
+    expect(estimate1RMRange(0, 5)).toBeNull()
+    expect(estimate1RMRange(100, REP_CAP)).not.toBeNull()
+    expect(estimate1RMRange(100, REP_CAP + 1)).toBeNull()
+  })
+})
+
+describe('e1rmSpread', () => {
+  it('is the range around the best estimate, scaled to it', () => {
+    const r = estimate1RMRange(100, 5)
+    expect(e1rmSpread({ est: r.mid, w: 100, r: 5 })).toEqual({ low: r.low, high: r.high })
+    const s = e1rmSpread({ est: r.mid * 2, w: 100, r: 5 })
+    expect(s.low).toBeCloseTo(r.low * 2, 0)
+    expect(s.high).toBeCloseTo(r.high * 2, 0)
+  })
+
+  it('is null for a single rep, which is a measurement, and for no best', () => {
+    expect(e1rmSpread({ est: 100, w: 100, r: 1 })).toBeNull()
+    expect(e1rmSpread(null)).toBeNull()
   })
 })
 
