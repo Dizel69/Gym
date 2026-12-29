@@ -2307,4 +2307,11 @@ export default {
   "Default ({0})": "По умолчанию ({0})",
   "Pick a time": "Выбрать время",
   "Ready!": "Готово",
+  "Streak freezes": "Заморозки серии",
+  "No freezes": "Без заморозок",
+  "Gentle": "Мягко",
+  "Generous": "Щедро",
+  "A missed week starts the streak over.": "Пропущенная неделя начинает серию заново.",
+  "One freeze, earned every four trained weeks. Two missed weeks in a row end it.": "Одна заморозка, за каждые четыре тренировочные недели. Две пропущенные подряд обрывают серию.",
+  "Up to two freezes, one every four trained weeks.": "До двух заморозок, по одной за каждые четыре тренировочные недели.",
 }

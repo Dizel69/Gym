@@ -5,6 +5,7 @@
 import { isoOf, weekKey, weekStartOf } from './format.js'
 import { lastBW, sessionVolume, workoutVolume, bodyweightFor, countsBodyweight, countsWarmups } from './history.js'
 import { excusedWeeks } from './streak-excuse.js'
+import { ruleAt, ruleTimeline, STREAK_RULES, LEGACY_RULE, FREEZE_EVERY } from './streak-rule.js'
 import { isWarmupRow } from './workout-model.js'
 import { estimate1RM } from './onerm.js'
 
@@ -79,21 +80,36 @@ function nextWeek(iso) {
   return isoOf(d)
 }
 
-/** Longest run of weeks that each contain a workout. An excused missed week carries the run and adds nothing. One week on its own is 1. */
-export function longestWeekRun(workouts, weekStart, excused = null) {
+/** Longest run of weeks that each contain a workout. An excused missed week carries the run and adds nothing. A freeze does the same when the rule that week has one banked. `ruleFor` is a week key to a rule id, or one rule id. One week on its own is 1. */
+export function longestWeekRun(workouts, weekStart, excused = null, ruleFor = null) {
   const trained = new Set((workouts || []).map(w => w?.d && weekKey(w.d, weekStart)).filter(Boolean))
   const keys = [...trained].sort()
   if (!keys.length) return 0
   const carry = excused instanceof Map ? new Set(excused.keys())
     : excused instanceof Set ? excused
     : new Set(excused || [])
+  const ruleOf = typeof ruleFor === 'function' ? ruleFor : () => ruleFor || LEGACY_RULE
   let best = 0
   let run = 0
+  let freezes = 0
+  let earned = 0
   for (let key = keys[0]; key <= keys[keys.length - 1]; key = nextWeek(key)) {
+    const cap = (STREAK_RULES[ruleOf(key)] || STREAK_RULES[LEGACY_RULE]).max
+    if (freezes > cap) freezes = cap
     if (trained.has(key)) {
       run++
+      earned++
+      if (earned % FREEZE_EVERY === 0 && freezes < cap) freezes++
       if (run > best) best = run
-    } else if (!carry.has(key)) run = 0
+    } else if (carry.has(key)) {
+      // excused: the run stays, nothing is spent
+    } else if (freezes > 0) {
+      freezes--
+    } else {
+      run = 0
+      earned = 0
+      freezes = 0
+    }
   }
   return best
 }
@@ -313,7 +329,7 @@ export function yearReview(S, year) {
   return {
     year: Number(year),
     ...pack(S, workouts),
-    streak: longestWeekRun(workouts, weekStartOf(S), excusedWeeks(S)),
+    streak: longestWeekRun(workouts, weekStartOf(S), excusedWeeks(S), wk => ruleAt(ruleTimeline(S), wk)),
     spanDays,
     everyDays: workouts.length > 1 && spanDays > 0 ? Math.max(1, Math.round(spanDays / (workouts.length - 1))) : null,
     progress: progressOf(sorted, S),
@@ -332,7 +348,7 @@ export function monthStats(S, ym) {
   const spanDays = firstDay != null && lastDay != null ? lastDay - firstDay : 0
   return {
     ...base,
-    streak: longestWeekRun(workouts, weekStartOf(S), excusedWeeks(S)),
+    streak: longestWeekRun(workouts, weekStartOf(S), excusedWeeks(S), wk => ruleAt(ruleTimeline(S), wk)),
     spanDays,
     everyDays: workouts.length > 1 && spanDays > 0 ? Math.max(1, Math.round(spanDays / (workouts.length - 1))) : null,
     progress: progressOf(sorted, S),

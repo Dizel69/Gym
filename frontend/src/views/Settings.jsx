@@ -37,6 +37,7 @@ import { starterBands, newBandId, BAND_COLORS, bandsOf } from '../lib/bands.js'
 import { EVERY_CHOICES, deloadCycleOf, setDeloadEvery, setDeloadAuto } from '../lib/deload-cycle.js'
 import StreakIconPicker from '../components/StreakIconPicker.jsx'
 import StreakFlame from '../components/StreakFlame.jsx'
+import { currentRule, setStreakRule } from '../lib/streak-rule.js'
 
 // The settings root (upstream's grouped pages, adapted). Same switches as the one long
 // list; each row opens a page. Watches, integrations and extra languages stay out.
@@ -627,6 +628,24 @@ export default function Settings() {
         accessory="chevron" onClick={() => useUI.getState().openSheet(() => <StreakIconPicker />)}>
         <StreakFlame />
       </Row>}
+      {isOn(S, 'motivation') && <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10, paddingTop: 13, paddingBottom: 14 }}>
+        <span className="lrow-t">{t('Streak freezes')}</span>
+        <Segmented
+          className="seg-inline"
+          options={[
+            { value: 'off', label: t('No freezes') },
+            { value: 'gentle', label: t('Gentle') },
+            { value: 'generous', label: t('Generous') },
+          ]}
+          value={currentRule(S)}
+          onChange={v => update(s => { setStreakRule(s, v) })}
+        />
+        <span className="small dim">{t(currentRule(S) === 'off'
+          ? 'A missed week starts the streak over.'
+          : currentRule(S) === 'gentle'
+            ? 'One freeze, earned every four trained weeks. Two missed weeks in a row end it.'
+            : 'Up to two freezes, one every four trained weeks.')}</span>
+      </div>}
       {isOn(S, 'motivation') && <Row icon="cloud" iconTint="var(--indigo)" title={t('Sick and travel weeks')}
         subtitle={t('A day note saying sick, travelling or injured keeps the streak going.')}>
         <Switch checked={S.streakExcuse !== false} onChange={v => update(s => { if (v) delete s.streakExcuse; else s.streakExcuse = false })} />
