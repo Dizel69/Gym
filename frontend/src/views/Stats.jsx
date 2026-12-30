@@ -5,7 +5,7 @@ import { EXIDX, matchExercise, betterWeight } from '../lib/exercises.js'
 import { lastBW, streakWeeks, setLabel, modeOf, effortOf, metricModeForEntry, metricRowsForEntry, bestWeightForEntry } from '../lib/history.js'
 import { isOn } from '../lib/modules.js'
 import { fmtNum, fmtDate, fmtVol, fmtDur, todayISO, weekStartOf } from '../lib/format.js'
-import { t, exerciseNameFor, getLang } from '../lib/i18n.js'
+import { t, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
 import { calendarSheet, workoutDetailSheet, exerciseHistorySheet, exerciseDetailSheet, WorkoutRow, bwDeltaColor } from '../sheets.jsx'
 import LineChart from '../components/LineChart.jsx'
 import Heatmap from '../components/Heatmap.jsx'
@@ -627,7 +627,7 @@ export default function Stats() {
         <Segmented className="seg-range" value={timeWin} onChange={setTimeWin}
           options={[{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
         {timeRows.length ? timeRows.map(row => <div key={row.id} className="row between small" style={{ padding: '7px 0', borderBottom: 'var(--hair) solid var(--sep)' }}>
-          <span className="capitalize">{nameOf(row.id)}</span>
+          <span className={EXIDX[row.id] ? exerciseNameClass(EXIDX[row.id]) : 'capitalize'}>{nameOf(row.id)}</span>
           <span className="dim">{timeLabel(row.avg)}{row.sessions > 1 ? ' · ×' + row.sessions : ''}</span>
         </div>) : <div className="muted small">{t('Times show up once sets are ticked in the app. Imported history has none.')}</div>}
       </div> },

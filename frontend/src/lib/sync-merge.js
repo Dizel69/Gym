@@ -243,6 +243,7 @@ export function mergeStates(a, b, { prefer } = {}) {
     }
     out.exAliases = al
   }
+  if (n.exShownName || o.exShownName) out.exShownName = clone({ ...(o.exShownName || {}), ...(n.exShownName || {}) })
   // A merge recorded on either copy: a workout or custom exercise that still uses the old name
   // moves to where that exercise went.
   applyExerciseMerges(out)

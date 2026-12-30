@@ -23,7 +23,7 @@ const clone = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)))
 // Per-exercise settings maps: the target keeps its own, the source's moves only where it has none.
 const MOVE_MAPS = ['barWeights', 'loadKind', 'dbLoad', 'stackWeights', 'exUnit']
 // What an Undo puts back whole.
-const RESTORE = ['routines', 'programmes', 'customEx', 'exWeights', 'exNotes', 'exAliases', 'favEx', 'balanceOverrides', ...MOVE_MAPS]
+const RESTORE = ['routines', 'programmes', 'customEx', 'exWeights', 'exNotes', 'exAliases', 'exShownName', 'favEx', 'balanceOverrides', ...MOVE_MAPS]
 
 /** Where `id` went, following merges of merges; `id` itself when it was never merged. */
 export function mergedInto(S, id) {
@@ -178,6 +178,12 @@ export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } 
     if (next.length) al[toId] = next
     delete al[fromId]
     S.exAliases = al
+  }
+  if (isMap(S.exShownName)) {
+    const m = { ...S.exShownName }
+    if (!(toId in m) && typeof m[fromId] === 'string') m[toId] = m[fromId]
+    delete m[fromId]
+    S.exShownName = m
   }
   if (Array.isArray(S.favEx) && S.favEx.includes(fromId)) S.favEx = [...new Set(S.favEx.map(id => (id === fromId ? toId : id)))]
   for (const f of MOVE_MAPS) {

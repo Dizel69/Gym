@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { EXIDX, exOr } from '../lib/exercises.js'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
 import { uid } from '../lib/format.js'
-import { t, exerciseNameFor } from '../lib/i18n.js'
+import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { supersetUnits, moveSupersetUnit, cleanupSg, exLine, defaultConfig } from '../lib/history.js'
 import { defaultCircuit, setCircuit, rememberRegular, restoreRegular, roundsPerStation, circuitOf } from '../lib/circuit.js'
 import { Thumb } from '../components/Media.jsx'
@@ -484,7 +484,7 @@ export default function RoutineEdit() {
             exConfigSheet(ex, e, cfg => edit(x => { x[i] = { id: x[i].id, sg: x[i].sg, ...cfg } }), () => edit(x => { x.splice(i, 1); cleanupSg(x) }), r)
           }}>
           <Thumb ex={ex} />
-          <div className="grow"><div className="tt capitalize">{exerciseNameFor(ex)}</div><div className="ss">{exLine(e, S.unit)}</div>
+          <div className="grow"><div className={'tt ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</div><div className="ss">{exLine(e, S.unit)}</div>
             {e.note && <div className="small dim" style={{ marginTop: 2 }}>{e.note}</div>}
             {Array.isArray(e.subs) && EXIDX[e.subs[0]] && e.subs[0] !== e.id && <div className="small dim" style={{ marginTop: 2 }}>{t('Backup: {0}', exerciseNameFor(EXIDX[e.subs[0]]))}</div>}</div>
           {noEquip && <span className="tag" style={{ color: 'var(--orange)', borderColor: 'var(--orange)' }} title={t('Needs {0} — not in your active profile', t(ex.eq))}><Icon name="warning" /></span>}

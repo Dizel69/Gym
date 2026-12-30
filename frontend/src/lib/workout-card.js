@@ -3,8 +3,8 @@
 // only how that text becomes a file.
 import { EXIDX } from './exercises.js'
 import { setLabel, sessionVolume } from './history.js'
-import { exerciseNameFor, t } from './i18n-core.js'
-import { capWords, fmtDate, fmtVol, durPart } from './format.js'
+import { t } from './i18n-core.js'
+import { capWords, exerciseNameText, fmtDate, fmtVol, durPart } from './format.js'
 import { hasCompletedWork, isWarmupRow } from './workout-model.js'
 import { MOBILE } from './mobile.js'
 
@@ -42,7 +42,7 @@ export function workoutCardModel(w, unit = 'kg') {
     if (!shown.length) return null
     const ex = EXIDX[e.id]
     return {
-      name: capWords(ex ? exerciseNameFor(ex) : (e.n || e.id || '')),
+      name: ex ? exerciseNameText(ex) : capWords(e.n || e.id || ''),
       sets: shown.map(s => setLabel(e.id, s, e.target)).join(' · '),
       pr: !!(w.prs && w.prs.includes(e.id)),
       setCount: shown.length,

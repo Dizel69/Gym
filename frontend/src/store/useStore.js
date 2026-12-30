@@ -52,6 +52,9 @@ export const DEF = {
   // every time you do the movement ("seat 4, pin 7"). Distinct from a routine's `note`, which
   // belongs to one exercise in one plan, and from a session note, which belongs to one day.
   exNotes: {},
+  // Other names live in exAliases (catalogue) or on the custom exercise. exShownName is the
+  // other name an exercise is shown by; missing or null means its own name.
+  exShownName: {},
   // Favourite exercise ids (issue #6) — sorted to the top of the picker/Library. Personal, so
   // it syncs with the profile but is never part of a shared plan bundle (lib/favourites.js).
   favEx: [],
@@ -169,7 +172,7 @@ export const useStore = create((set, get) => {
     // made on. stampPlanChange already lifted `_ts` past that copy; keep the later of the two.
     if (stamp) S._ts = Math.max(Date.now(), Number(S._ts) || 0)
     registerCustom(S.customEx)
-    registerExerciseAliases(S.exAliases)
+    registerExerciseAliases(S.exAliases, S.exShownName)
     localStorage.setItem(KEY, JSON.stringify(S))
     set({ S })
     if (MOBILE) nativePersist()
@@ -354,7 +357,7 @@ export const useStore = create((set, get) => {
   }
 
   return {
-    S: (() => { const s = loadState(); registerCustom(s.customEx); registerExerciseAliases(s.exAliases); return s })(),
+    S: (() => { const s = loadState(); registerCustom(s.customEx); registerExerciseAliases(s.exAliases, s.exShownName); return s })(),
     user: (() => { try { return JSON.parse(localStorage.getItem('gym_user')) || null } catch { return null } })(),
     ready: false,
     // Server sync as the banner sees it (components/SyncBanner.jsx). Only meaningful signed in.
@@ -399,7 +402,7 @@ export const useStore = create((set, get) => {
       const { real, owesPush } = sandbox
       sandbox = null
       registerCustom(real.customEx)
-      registerExerciseAliases(real.exAliases)
+      registerExerciseAliases(real.exAliases, real.exShownName)
       set({ S: real, tourSandbox: false })
       if (owesPush && get().user && get().ready) {
         clearTimeout(pushTm)

@@ -3,6 +3,8 @@
 // (import.meta.glob lazy
 // loads, the React subscription hook) live in i18n.js and re-export from here.
 
+import { shownNameOf } from './exercise-aliases.js'
+
 export const LANGS = {
   en: 'English',
   ru: 'Русский',
@@ -78,7 +80,11 @@ export const instrIsEnglishFallback = ex => {
 
 // Built-in catalogue names are bilingual when a complete translated name pack is active.
 // User-created exercises have no entry in the pack and keep their exact chosen name.
-export const exerciseNameFor = ex => {
+// An exercise shown by one of its other names carries that name everywhere, as typed.
+export const exerciseNameFor = ex => shownNameOf(ex) || exerciseOwnName(ex)
+
+/** The exercise's own name in the active language, whatever other name it is shown by. */
+export const exerciseOwnName = ex => {
   const translated = exerciseNames && ex && exerciseNames[ex.id]
   if (!translated) return ex?.n || ''
   // Some names (Burpee, Pilates, brand/model terms) are the established term in the target
@@ -91,6 +97,10 @@ export const exerciseNameFor = ex => {
   if (baseLang(lang) === 'ru') return translated
   return `${translated} (${ex.n})`
 }
+
+// Catalogue titles are stored lower-case and the screens title-case them. A name picked under
+// Shown as is shown exactly as it was typed.
+export const exerciseNameClass = ex => (shownNameOf(ex) ? '' : 'capitalize')
 
 // Search both the localized and canonical English title without changing persisted data.
 export const exerciseNameSearchText = ex => {

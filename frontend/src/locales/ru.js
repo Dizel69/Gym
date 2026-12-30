@@ -2314,4 +2314,10 @@ export default {
   "A missed week starts the streak over.": "Пропущенная неделя начинает серию заново.",
   "One freeze, earned every four trained weeks. Two missed weeks in a row end it.": "Одна заморозка, за каждые четыре тренировочные недели. Две пропущенные подряд обрывают серию.",
   "Up to two freezes, one every four trained weeks.": "До двух заморозок, по одной за каждые четыре тренировочные недели.",
+  "Other names": "Другие названия",
+  "The search finds it by these too. Separate them with commas.": "Поиск найдёт упражнение и по ним. Разделяйте запятыми.",
+  "Add another name": "Добавить другое название",
+  "Also called {0}": "Также называют: {0}",
+  "Save names": "Сохранить названия",
+  "Shown as": "Показывать как",
 }
