@@ -2320,4 +2320,10 @@ export default {
   "Also called {0}": "Также называют: {0}",
   "Save names": "Сохранить названия",
   "Shown as": "Показывать как",
+  "Complex from a past workout": "Комплекс из прошлой тренировки",
+  "From a past workout": "Из прошлой тренировки",
+  "Pick one you did, imported ones too. Its exercises and sets become a complex you can tweak.": "Выбери тренировку, которую уже сделал, импортированные тоже подходят. Её упражнения и подходы станут комплексом, который можно подправить.",
+  "That workout has no exercises to copy.": "В этой тренировке нечего копировать.",
+  "Saved as a complex. Your workout stays as it was.": "Сохранено как комплекс. Тренировка осталась как была.",
+  "Nothing logged yet. Train once, or import your history, and it shows up here.": "Пока ничего нет. Потренируйся разок или импортируй историю, и она появится здесь.",
 }

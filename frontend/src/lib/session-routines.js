@@ -121,6 +121,36 @@ export function routineFromSession(session, name = session?.name, routines = [])
   return { id: uid(), name: String(name || 'Workout').trim() || 'Workout', ex }
 }
 
+// Plan → complex from a past workout. The same copy Repeat today builds from, saved as a
+// template the plan can edit. The source workout is not changed.
+export function saveSessionAsRoutine(state, session, name) {
+  const routine = routineFromSession(session, name, state?.routines)
+  if (!Array.isArray(state.routines)) state.routines = []
+  state.routines.push(routine)
+  return routine.id
+}
+
+// Newest workout of each name, so a history of many "Push day"s offers one. Only workouts
+// with an exercise that has sets: those are the ones a complex can copy. Unnamed workouts
+// stay distinct by date and id. Imported histories count.
+export function routineSources(workouts, limit = 40) {
+  const list = (Array.isArray(workouts) ? workouts : [])
+    .filter(w => w && sessionEntries(w).some(e => e?.id && Array.isArray(e.sets) && e.sets.length))
+    .map((w, i) => ({ w, i, at: Number(w.start) || Date.parse(w.d || '') || 0 }))
+    .sort((a, b) => (b.at - a.at) || (b.i - a.i))
+  const seen = new Set()
+  const out = []
+  for (const { w } of list) {
+    const name = String(w.name || '').trim()
+    const key = name ? 'n:' + name.toLowerCase() : 'd:' + (w.d || '') + ':' + (w.id || '')
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({ w, exercises: sessionEntries(w).filter(e => e?.id && e.sets?.length).length })
+    if (out.length >= limit) break
+  }
+  return out
+}
+
 // An exercise added in the middle of a routine's session is stamped `addedInSession`.
 // Finishing offers to keep it in that routine. Nothing is written unless the offer is taken.
 // A swap keeps its slot and is not an addition. A skipped exercise was not part of the workout.

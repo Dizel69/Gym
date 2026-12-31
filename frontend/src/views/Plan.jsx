@@ -3,6 +3,8 @@ import { useStore } from '../store/useStore.js'
 import { uid, exCount } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { planToolsSheet } from '../sheets.jsx'
+import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
+import { routineSources } from '../lib/session-routines.js'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
@@ -33,6 +35,8 @@ export default function Plan() {
     update(s => { s.routines.push(r) })
     nav('/plan/r/' + r.id)
   }
+  const canFromPast = routineSources(S.workouts, 1).length > 0
+  const fromPast = () => routineFromWorkoutSheet(id => nav('/plan/r/' + id))
 
   return <>
     <div className="hdr">
@@ -51,6 +55,10 @@ export default function Plan() {
       <h4 className="sec" style={{ margin: 0 }}>{t('Complexes')}</h4>
       <Button size="sm" variant="tinted" icon="plus" data-tour="plan-new" onClick={addRoutine}>{t('New')}</Button>
     </div>
+    {canFromPast && <>
+      <Button icon="history" onClick={fromPast}>{t('From a past workout')}</Button>
+      <div style={{ height: 10 }} />
+    </>}
     {S.routines.length ? <div className="list">{S.routines.map((r, i) => <div key={r.id} className="item" {...tappable(() => nav('/plan/r/' + r.id))}>
       <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
       <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
