@@ -19,6 +19,8 @@ import LineChart from './components/LineChart.jsx'
 import Stepper from './components/Stepper.jsx'
 import Icon from './components/Icon.jsx'
 import { Button, Slider, Switch, Segmented, SelectRow, Row, TextField, NumberField, MultiSelectRow } from './components/ui.jsx'
+import { durationSheet } from './components/DurationWheel.jsx'
+import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtDuration, fmtRest, restWheelValue } from './lib/duration.js'
 import { glyphOf, GLYPH_GROUPS, DEFAULT_GLYPH } from './lib/glyphs.js'
 import BodyMap from './components/BodyMap.jsx'
 import MuscleExplorer from './components/MuscleExplorer.jsx'
@@ -165,20 +167,16 @@ export function setMenuSheet(opts) {
   ui().openSheet(close => <SetMenu {...opts} close={close} />)
 }
 
-// One set's rest for today. The fork picks seconds with the same stepper as the exercise's
-// rest; the wheel is a separate card and is not this sheet.
-function SetRestSheet({ value, onDone, close }) {
-  const [sec, setSec] = useState(Math.max(0, Math.round(Number(value) || 0)))
-  return <>
-    <h3>{t('Rest after this set')}</h3>
-    <Stepper label={t('Rest (s)')} value={sec} step={15} decimal={false}
-      onChange={v => setSec(Math.max(0, Math.min(15 * 60, Math.round(v) || 0)))} />
-    <div style={{ height: 12 }} />
-    <Button variant="primary" onClick={() => { close(); onDone(sec) }}>{t('Done')}</Button>
-  </>
-}
-export function setRestSheet(opts) {
-  ui().openSheet(close => <SetRestSheet {...opts} close={close} />)
+// One set's rest for today. The wheel opens on the rest that set already has, or on the
+// rest that applies without one, not on the general timer from settings.
+export function setRestSheet({ value, onDone }) {
+  durationSheet({
+    title: t('Rest after this set'),
+    value,
+    max: REST_MAX,
+    off: t('No timer'),
+    onDone,
+  })
 }
 
 // Themed replacement for window.confirm — callback-based (no blocking).
@@ -1722,21 +1720,32 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial }) {
     {mode === 'time' && !bw && <div className="small dim" style={{ marginBottom: 18 }}>
       {t('A timer runs while you hold the set. Leave the weight at 0 for bodyweight holds.')}
     </div>}
-    {/* Per-exercise rest (issue #10). Its own full-width row, like the other steppers with an
-        explanation under them, and outside every mode branch because a heavy triple, a plank
-        and a cardio interval all rest — they just do not all want the same break. */}
-    <div className="row cfgrow" style={{ marginBottom: 6 }}>
-      <Stepper label={t('Rest (s)')} value={c.restSec || 0} step={15} decimal={false}
-        onChange={v => setC(x => {
-          const next = { ...x, restSec: v }
-          if (v > 0) delete next.restOff
-          return next
+    {/* Per-exercise rest (issue #10). The wheel opens on this exercise's rest, or on the
+        default that applies, not on a blank 0:00 and not on the settings value when this
+        exercise already has its own. */}
+    <div className="sect-b" style={{ marginBottom: 6 }}>
+      <Row icon="timer" iconTint="var(--orange)" title={t('Rest for this exercise')} accessory="chevron"
+        value={c.restOff === true && !(Number(c.restSec) > 0) ? t('No timer') : Number(c.restSec) > 0 ? fmtRest(c.restSec) : t('Default ({0})', fmtRest(st.restSec))}
+        onClick={() => durationSheet({
+          title: t('Rest for this exercise'),
+          value: restWheelValue(c.restSec, c.restOff === true ? 0 : st.restSec),
+          max: REST_MAX,
+          off: t('No timer'),
+          onDone: v => setC(x => {
+            const own = Number(x.restSec) > 0 || x.restOff === true
+            const applies = x.restOff === true ? 0 : Number(x.restSec) > 0 ? Math.round(x.restSec) : (st.restSec > 0 ? st.restSec : 0)
+            if (!own && v === applies) return x
+            const next = { ...x }
+            if (v > 0) { next.restSec = v; delete next.restOff }
+            else { next.restOff = true; delete next.restSec }
+            return next
+          }),
         })} />
     </div>
     <div className="small dim" style={{ marginBottom: 8 }}>
       {c.restOff === true && !(Number(c.restSec) > 0)
         ? t('No countdown after this exercise. You go on when you are ready.')
-        : t('Rest after each set of this exercise. Leave at 0 to use your default rest timer.')}
+        : t('Rest after each set of this exercise. Default uses the rest timer from settings.')}
     </div>
     <div className="sect-b" style={{ marginBottom: 18 }}>
       <Row icon="pause" iconTint="var(--orange)" title={t('No timer')}
@@ -1839,12 +1848,24 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial }) {
         <Stepper label={t('Weight drop (%)')} value={c.intensifier.pct} step={5} decimal={false}
           onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, pct: Math.max(5, v) } }))} />
       </div>}
-      {c.intensifier?.type === 'restpause' && <div className="row cfgrow" style={{ marginBottom: 8 }}>
-        <Stepper label={t('Rest-pause reps')} value={c.intensifier.totalReps} step={1} decimal={false}
-          onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, totalReps: Math.max(1, v) } }))} />
-        <Stepper label={t('Rest (s)')} value={c.intensifier.restSec} step={5} decimal={false}
-          onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, restSec: Math.max(5, v) } }))} />
-      </div>}
+      {c.intensifier?.type === 'restpause' && <>
+        <div className="row cfgrow" style={{ marginBottom: 8 }}>
+          <Stepper label={t('Rest-pause reps')} value={c.intensifier.totalReps} step={1} decimal={false}
+            onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, totalReps: Math.max(1, v) } }))} />
+        </div>
+        <div className="sect-b" style={{ marginBottom: 8 }}>
+          <Row icon="bolt" iconTint="var(--orange)" title={t('Rest-pause rest')} accessory="chevron"
+            value={fmtDuration(c.intensifier.restSec || 15)}
+            onClick={() => durationSheet({
+              title: t('Rest-pause rest'),
+              value: c.intensifier.restSec || 15,
+              min: REST_PAUSE_MIN,
+              max: REST_PAUSE_MAX,
+              footer: t('The short break between the bursts of a rest-pause set.'),
+              onDone: v => setC(x => ({ ...x, intensifier: { ...x.intensifier, restSec: v } })),
+            })} />
+        </div>
+      </>}
       {c.intensifier?.type && <div className="small dim" style={{ marginTop: -2, marginBottom: 18 }}>
         {c.intensifier.type === 'dropset'
           ? t('Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.', c.intensifier.count, c.intensifier.pct)

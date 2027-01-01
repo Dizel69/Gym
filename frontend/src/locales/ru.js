@@ -2326,4 +2326,9 @@ export default {
   "That workout has no exercises to copy.": "В этой тренировке нечего копировать.",
   "Saved as a complex. Your workout stays as it was.": "Сохранено как комплекс. Тренировка осталась как была.",
   "Nothing logged yet. Train once, or import your history, and it shows up here.": "Пока ничего нет. Потренируйся разок или импортируй историю, и она появится здесь.",
+  "sec": "с",
+  "Rest for this exercise": "Отдых для этого упражнения",
+  "Scroll to 0:00 to turn the rest timer off.": "Прокрутите до 0:00, чтобы выключить таймер.",
+  "The short break between the bursts of a rest-pause set.": "Короткая пауза между рывками рест-паузы.",
+  "Rest after each set of this exercise. Default uses the rest timer from settings.": "Отдых после каждого подхода этого упражнения. «По умолчанию» берёт таймер из настроек.",
 }

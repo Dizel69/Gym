@@ -29,6 +29,8 @@ import { starterPlanSheet, confirmSheet, importFromApp, importFromHevy, equipmen
 import { csvExportSheet } from '../components/CsvExportSheet.jsx'
 import Icon from '../components/Icon.jsx'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.jsx'
+import { durationSheet } from '../components/DurationWheel.jsx'
+import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtDuration, fmtRest } from '../lib/duration.js'
 import { reviewYears, yearReview } from '../lib/year-review.js'
 import { yearReviewSheet } from '../components/YearReview.jsx'
 import { muscleTargetsSheet } from '../components/WeeklySets.jsx'
@@ -469,9 +471,12 @@ export default function Settings() {
         subtitle={t('In the list, a finished exercise becomes one line. Tap it to open the sets again.')}>
         <Switch checked={S.collapseCompleted === true} onChange={v => update(s => { s.collapseCompleted = v })} />
       </Row>
-      <SelectRow icon="timer" iconTint="var(--orange)" title={t('Rest timer')}
-        value={S.restSec} onChange={v => update(s => { s.restSec = v })}
-        options={[{ value: 0, label: t('Off') }, ...[60, 90, 120, 150, 180].map(v => ({ value: v, label: v + 's' }))]} />
+      <Row icon="timer" iconTint="var(--orange)" title={t('Rest timer')} value={fmtRest(S.restSec)} accessory="chevron"
+        onClick={() => durationSheet({
+          title: t('Rest timer'), value: S.restSec, max: REST_MAX, off: t('Off'),
+          footer: t('Scroll to 0:00 to turn the rest timer off.'),
+          onDone: v => update(s => { s.restSec = v }),
+        })} />
       <Row icon="link" iconTint="var(--orange)" title={t('Resistance bands')}
         subtitle={t('Name, colour, and resistance if you know it.')} accessory="chevron" onClick={openBands} />
       <SelectRow icon="timer" iconTint="var(--orange)" title={t('Forgotten workout')}
@@ -487,9 +492,12 @@ export default function Settings() {
       {/* Default for a rest-pause burst added live on a plain set — a planned exercise's own
           "Rest (s)" (in its Intensifier config) overrides this, same as the main rest timer
           is the fallback whenever an exercise has no progression rule of its own. */}
-      <SelectRow icon="bolt" iconTint="var(--acc)" title={t('Rest-pause rest')}
-        value={S.restPauseSec} onChange={v => update(s => { s.restPauseSec = v })}
-        options={[10, 15, 20, 30].map(v => ({ value: v, label: v + 's' }))} />
+      <Row icon="bolt" iconTint="var(--acc)" title={t('Rest-pause rest')} value={fmtDuration(S.restPauseSec || 15)} accessory="chevron"
+        onClick={() => durationSheet({
+          title: t('Rest-pause rest'), value: S.restPauseSec || 15, min: REST_PAUSE_MIN, max: REST_PAUSE_MAX,
+          footer: t('The short break between the bursts of a rest-pause set.'),
+          onDone: v => update(s => { s.restPauseSec = v }),
+        })} />
       {(wakeOK || !MOBILE) && (
         <Row icon="sun" iconTint="var(--yellow)" title={t('Keep screen awake')}
           subtitle={wakeOK ? null : t('Not supported in this browser.')}>
